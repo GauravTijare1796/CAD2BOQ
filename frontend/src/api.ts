@@ -24,12 +24,13 @@ export const apiClient = {
   
   // Elements  
   getElements: (drawingId: number) => api.get<ElementListResponse>(`/drawings/${drawingId}/elements`),
-  updateElement: (id: number, data: Partial<Element>) => api.patch<Element>(`/elements/${id}`, data),
+  updateElement: (id: number, data: Partial<Element> & { performed_by?: string }) => api.patch<Element>(`/elements/${id}`, data),
   verifyElement: (id: number) => api.post(`/elements/${id}/verify`, { verified_by: 'demo_user' }),
   rejectElement: (id: number, reason: string) => api.post(`/elements/${id}/reject`, { reason, rejected_by: 'demo_user' }),
   
   // BOQ
   getBOQ: (drawingId: number) => api.get<BOQResponse>(`/drawings/${drawingId}/boq`),
+  generateBOQ: (drawingId: number) => api.post<BOQResponse>(`/drawings/${drawingId}/boq/generate`),
   getTraceability: (drawingId: number) => api.get<TraceabilityResponse>(`/drawings/${drawingId}/traceability`),
   exportExcel: (drawingId: number) => api.get(`/drawings/${drawingId}/export/excel`, { responseType: 'blob' }),
   

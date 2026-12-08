@@ -3,7 +3,7 @@
 Prepared 2026-12-08. Scope: Steps 3–9 of CODEX_PROMPTS.md. Step 10 is excluded.
 This is a plan, not a claim that any planned feature has shipped.
 
-## Phase 0: observed baseline and blockers
+## Phase 0: original observations (historical)
 
 Read in order: AGENTS.md, PROJECT_STATUS.md, CODEX_PROMPTS.md,
 docs/DATASET_AND_VIVA.md, backend/tests/test_known_defects.py.
@@ -25,7 +25,11 @@ Blocking setup issues before Step 3:
   these files. Establish a reviewed baseline commit excluding database/runtime
   artifacts, then establish main before creating fix/verification-gate.
 
-Status: Phase 0 plan written; Step 3 blocked, no implementation started.
+Current status: setup resolved using Python 3.12.10 in backend/.venv312.
+The user performs all Git writes; the agent edits/tests the working tree only.
+Step 3 implementation and its measured acceptance evidence are in
+docs/reports/step3.md. Steps 4–9 remain unstarted. The original observations above
+are retained as history, not as the current environment status.
 
 ## Common execution and acceptance rules
 

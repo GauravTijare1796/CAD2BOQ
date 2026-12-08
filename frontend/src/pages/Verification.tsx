@@ -4,6 +4,7 @@ import { apiClient } from '../api';
 import type { Element, Drawing } from '../types';
 import StatusBadge from '../components/StatusBadge';
 import ConfidenceBadge from '../components/ConfidenceBadge';
+import ElementEditor from '../components/ElementEditor';
 import { ArrowLeft, CheckCircle2, XCircle, Edit3, Filter, Layers, Zap } from 'lucide-react';
 
 const Verification: React.FC = () => {
@@ -14,6 +15,8 @@ const Verification: React.FC = () => {
   const [filter, setFilter] = useState<'all' | 'pending' | 'verified' | 'rejected'>('all');
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -86,6 +89,8 @@ const Verification: React.FC = () => {
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
+      <button onClick={() => navigate(`/drawing/${id}/boq`)} className="float-right px-4 py-2 bg-indigo-100 rounded">Review / generate BOQ</button>
+      {notice && <p role="status" className="mb-4 p-3 bg-amber-50 text-amber-900">{notice}</p>}
       <button onClick={() => navigate(`/drawing/${id}`)} className="flex items-center gap-2 text-slate-500 hover:text-slate-800 mb-6 transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back to Drawing
       </button>
@@ -190,7 +195,13 @@ const Verification: React.FC = () => {
               )}
             </div>
 
+            {editing === el.id && <ElementEditor element={el} onCancel={() => setEditing(null)} onSaved={updated => {
+              setElements(prev => prev.map(e => e.id === updated.id ? updated : e));
+              setEditing(null);
+              setNotice('Changes saved. BOQ out of date - regenerate.');
+            }} />}
             <div className="p-3 bg-slate-50 border-t border-slate-100 grid grid-cols-2 gap-2">
+              <button onClick={() => setEditing(el.id)} disabled={actionLoading !== null} className="col-span-2 py-2 border rounded bg-white">Edit measurements</button>
               <button 
                 onClick={() => handleVerify(el.id)}
                 disabled={actionLoading === el.id || el.verification_status === 'verified'}

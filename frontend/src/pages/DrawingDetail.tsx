@@ -35,7 +35,7 @@ const DrawingDetail: React.FC = () => {
   useEffect(() => {
     fetchData();
     // Poll if processing
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
     if (drawing?.status === 'processing') {
       interval = setInterval(fetchData, 3000);
     }

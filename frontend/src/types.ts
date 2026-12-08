@@ -8,6 +8,7 @@ export interface Drawing {
   unit_confident: boolean;
   total_elements: number;
   verified_elements: number;
+  boq_stale: boolean;
   created_at: string;
   updated_at: string;
   error_message: string | null;
@@ -55,6 +56,7 @@ export interface BOQItem {
 }
 
 export interface BOQResponse {
+  boq_stale: boolean;
   drawing_id: number;
   drawing_name: string;
   items: BOQItem[];

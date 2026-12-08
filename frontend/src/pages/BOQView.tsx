@@ -1,144 +1,93 @@
 import React, { useEffect, useState } from 'react';
+import axios from 'axios';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiClient } from '../api';
 import type { BOQResponse } from '../types';
-import { ArrowLeft, Download, AlertTriangle, GitBranch, TableProperties } from 'lucide-react';
 
-const BOQView: React.FC = () => {
+export default function BOQView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [boqData, setBoqData] = useState<BOQResponse | null>(null);
+  const [data, setData] = useState<BOQResponse | null>(null);
+  const [pending, setPending] = useState<string[]>([]);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!id) return;
-    const fetchBOQ = async () => {
-      try {
-        const res = await apiClient.getBOQ(Number(id));
-        setBoqData(res.data);
-      } catch (error) {
-        console.error('Failed to load BOQ', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchBOQ();
-  }, [id]);
-
-  const handleExport = async () => {
-    if (!id) return;
+  const showError = (error: unknown) => {
+    if (axios.isAxiosError(error)) {
+      const body = error.response?.data;
+      setPending(body?.pending_element_ids || []);
+      setError(typeof body?.detail === 'string' ? body.detail : 'Could not load BOQ. Please retry.');
+    } else setError('Could not load BOQ. Please retry.');
+  };
+  const load = async () => {
+    setLoading(true); setError(''); setPending([]);
+    try { setData((await apiClient.getBOQ(Number(id))).data); }
+    catch (error) { setData(null); showError(error); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, [id]);
+  const generate = async () => {
+    setBusy(true); setError(''); setPending([]);
+    try { setData((await apiClient.generateBOQ(Number(id))).data); }
+    catch (error) { showError(error); }
+    finally { setBusy(false); }
+  };
+  const download = async () => {
+    setBusy(true); setError('');
     try {
       const response = await apiClient.exportExcel(Number(id));
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `${boqData?.drawing_name || 'BOQ'}.xlsx`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      link.href = url; link.download = `${data?.drawing_name || 'BOQ'}.xlsx`;
+      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('Export failed', error);
-      alert('Failed to export BOQ');
-    }
+      if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+        try { error.response.data = JSON.parse(await error.response.data.text()); } catch { /* retain generic error */ }
+      }
+      showError(error);
+      // Another review action may have invalidated this screen; reload current state.
+      try { setData((await apiClient.getBOQ(Number(id))).data); } catch { setData(null); }
+    } finally { setBusy(false); }
   };
-
-  if (loading) return <div className="p-12 flex justify-center"><div className="w-10 h-10 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin"></div></div>;
-  if (!boqData) return <div className="p-12 text-center text-slate-500">Failed to load BOQ data.</div>;
-
-  return (
-    <div className="p-8 max-w-7xl mx-auto h-full flex flex-col">
-      <button onClick={() => navigate(`/drawing/${id}`)} className="flex items-center gap-2 text-slate-500 hover:text-slate-800 mb-6 w-fit transition-colors">
-        <ArrowLeft className="w-4 h-4" /> Back to Drawing
-      </button>
-
-      <div className="flex justify-between items-end mb-6">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-            <TableProperties className="w-8 h-8 text-blue-600" /> Bill of Quantities
-          </h1>
-          <p className="text-slate-500 mt-2">Drawing: <strong className="text-slate-700">{boqData.drawing_name}</strong></p>
-        </div>
-        <div className="flex gap-3">
-          <button 
-            onClick={() => navigate(`/drawing/${id}/traceability`)}
-            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg font-medium flex items-center gap-2 transition-colors"
-          >
-            <GitBranch className="w-4 h-4" /> Traceability Report
-          </button>
-          <button 
-            onClick={handleExport}
-            className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium flex items-center gap-2 transition-colors shadow-sm"
-          >
-            <Download className="w-4 h-4" /> Export to Excel
-          </button>
-        </div>
-      </div>
-
-      {!boqData.all_verified && (
-        <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-3 text-amber-800">
-          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-500" />
-          <div>
-            <h3 className="font-semibold text-amber-900">Incomplete Verification</h3>
-            <p className="text-sm mt-1">Only {boqData.verified_count} out of {boqData.total_elements} elements have been verified. The generated quantities may change if elements are rejected or modified.</p>
-            <button onClick={() => navigate(`/drawing/${id}/verify`)} className="mt-2 text-sm font-medium underline text-amber-700 hover:text-amber-900">
-              Go to Verification
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1 flex flex-col min-h-0">
-        <div className="overflow-auto flex-1">
-          <table className="w-full text-left border-collapse">
-            <thead className="bg-slate-50 text-slate-600 font-semibold text-sm sticky top-0 border-b border-slate-200 shadow-sm z-10">
-              <tr>
-                <th className="px-6 py-4 border-r border-slate-200 w-20 text-center">Sr. No.</th>
-                <th className="px-6 py-4 border-r border-slate-200">Description of Work</th>
-                <th className="px-6 py-4 border-r border-slate-200 w-32 text-center">Unit</th>
-                <th className="px-6 py-4 border-r border-slate-200 w-32 text-right">Quantity</th>
-                <th className="px-6 py-4 border-r border-slate-200 w-32 text-right">Rate</th>
-                <th className="px-6 py-4 w-32 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {boqData.items.map((item) => (
-                <tr key={item.id} className="hover:bg-blue-50/50 transition-colors group">
-                  <td className="px-6 py-4 border-r border-slate-100 text-center font-medium text-slate-500">{item.sr_no}</td>
-                  <td className="px-6 py-4 border-r border-slate-100">
-                    <div className="font-medium text-slate-900 mb-1">{item.description}</div>
-                    <div className="text-xs text-slate-400 font-mono">
-                      [Derived from {item.source_element_ids.length} {item.element_type} element(s)]
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 border-r border-slate-100 text-center font-medium text-slate-600">{item.unit}</td>
-                  <td className="px-6 py-4 border-r border-slate-100 text-right font-bold text-slate-900 font-mono text-base">
-                    {item.quantity.toFixed(2)}
-                  </td>
-                  <td className="px-6 py-4 border-r border-slate-100 text-right text-slate-400 italic text-xs">
-                    V2 Feature
-                  </td>
-                  <td className="px-6 py-4 text-right text-slate-400 italic text-xs">
-                    V2 Feature
-                  </td>
-                </tr>
-              ))}
-              {boqData.items.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
-                    No BOQ items generated. Make sure elements are detected and processed.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-between items-center text-sm">
-          <div className="text-slate-500">Total Items: <strong className="text-slate-800">{boqData.total_items}</strong></div>
-          <div className="text-slate-500">Powered by CAD2BOQ Deterministic Engine</div>
-        </div>
-      </div>
+  return <main className="p-8 max-w-7xl mx-auto space-y-5">
+    <button onClick={() => navigate(`/drawing/${id}`)} className="text-blue-700 underline">Back to Drawing</button>
+    <h1 className="text-3xl font-bold">Bill of Quantities</h1>
+    {data && <p>Drawing: <strong>{data.drawing_name}</strong></p>}
+    <div className="flex gap-3 flex-wrap">
+      <button onClick={() => navigate(`/drawing/${id}/verify`)} className="px-4 py-2 border rounded">Go to Verification</button>
+      <button onClick={() => navigate(`/drawing/${id}/traceability`)} className="px-4 py-2 border rounded">Traceability Report</button>
+      <button onClick={load} disabled={busy || loading} className="px-4 py-2 border rounded disabled:opacity-50">Refresh status</button>
     </div>
-  );
-};
-
-export default BOQView;
+    {loading && <p role="status">Loading BOQ…</p>}
+    {error && <div role="alert" className="p-4 bg-amber-50 border border-amber-300 rounded">
+      <p className="font-semibold">{pending.length ? `${pending.length} elements still need review` : error}</p>
+      {pending.length > 0 && <><p className="text-sm mt-2">{pending.join(', ')}</p>
+        <button onClick={() => navigate(`/drawing/${id}/verify`)} className="mt-3 text-blue-700 underline">Review pending elements</button></>}
+    </div>}
+    {data && <>
+      {data.boq_stale && <div role="status" className="p-4 bg-amber-50 border border-amber-300 rounded">
+        <strong>BOQ out of date - regenerate</strong>
+        <p>Stored quantities below are from the previous generation. Export is blocked until regeneration.</p>
+      </div>}
+      <div className="flex gap-3">
+        <button onClick={generate} disabled={busy || pending.length > 0} className="px-4 py-2 rounded bg-blue-700 text-white disabled:opacity-50">
+          {busy ? 'Working…' : data.boq_stale ? 'Generate / regenerate BOQ' : 'Regenerate BOQ'}
+        </button>
+        <button onClick={download} disabled={busy || data.boq_stale || pending.length > 0}
+          className="px-4 py-2 rounded bg-green-700 text-white disabled:opacity-50">Export to Excel</button>
+      </div>
+      <div className="overflow-auto bg-white border rounded">
+        <table className="w-full text-left">
+          <thead className="bg-slate-100"><tr>{['Sr. No.', 'Description of Work', 'Unit', 'Quantity', 'Rate', 'Amount'].map(label => <th key={label} className="p-3">{label}</th>)}</tr></thead>
+          <tbody>{data.items.map(item => <tr key={item.id} className="border-t">
+            <td className="p-3">{item.sr_no}</td><td className="p-3">{item.description}<p className="text-xs text-slate-500">Sources: {item.source_element_ids.join(', ')}</p></td>
+            <td className="p-3">{item.unit}</td><td className="p-3 font-mono">{item.quantity.toFixed(4)}</td>
+            <td className="p-3">Not configured</td><td className="p-3">Not configured</td>
+          </tr>)}</tbody>
+        </table>
+        {data.items.length === 0 && <p className="p-5">No stored BOQ items. Generate after completing review. Rejected elements are excluded.</p>}
+      </div>
+    </>}
+  </main>;
+}

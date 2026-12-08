@@ -10,3 +10,4 @@ frontend/dist/
 *.db
 uploads/
 backend/.git/
+*.tsbuildinfo
