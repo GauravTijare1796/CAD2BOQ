@@ -1,0 +1,91 @@
+export interface Drawing {
+  id: number;
+  name: string;
+  filename: string;
+  status: string; // uploaded, processing, processed, error
+  file_size: number;
+  unit: string;
+  unit_confident: boolean;
+  total_elements: number;
+  verified_elements: number;
+  created_at: string;
+  updated_at: string;
+  error_message: string | null;
+}
+
+export interface Element {
+  id: number;
+  element_id: string;
+  drawing_id: number;
+  type: string; // wall, door, window, room, dimension
+  source_entity_id: string | null;
+  source_entity_type: string | null;
+  layer: string | null;
+  detection_method: string;
+  confidence: number;
+  geometry: Record<string, any>;
+  properties: Record<string, any>;
+  measurements: Record<string, any>;
+  verification_status: string; // pending, verified, rejected, modified
+  verified_by: string | null;
+  verified_at: string | null;
+  rejection_reason: string | null;
+  created_at: string;
+}
+
+export interface ElementListResponse {
+  elements: Element[];
+  total: number;
+  verified: number;
+  pending: number;
+  rejected: number;
+}
+
+export interface BOQItem {
+  id: number;
+  sr_no: number;
+  description: string;
+  unit: string;
+  quantity: number;
+  element_type: string;
+  formula: string | null;
+  source_element_ids: string[];
+  rate: number | null;
+  amount: number | null;
+}
+
+export interface BOQResponse {
+  drawing_id: number;
+  drawing_name: string;
+  items: BOQItem[];
+  total_items: number;
+  all_verified: boolean;
+  verified_count: number;
+  total_elements: number;
+}
+
+export interface TraceabilityItem {
+  element_id: string;
+  element_type: string;
+  source_entity_id: string | null;
+  source_entity_type: string | null;
+  layer: string | null;
+  detection_method: string;
+  confidence: number;
+  measurements: Record<string, any>;
+  verification_status: string;
+  formula: string | null;
+  formula_expression: string | null;
+  inputs: Record<string, any>;
+  quantity: number | null;
+  unit: string | null;
+  boq_item_sr_no: number | null;
+  boq_description: string | null;
+}
+
+export interface TraceabilityResponse {
+  drawing_id: number;
+  drawing_name: string;
+  items: TraceabilityItem[];
+  total: number;
+}

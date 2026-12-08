@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+pydantic-settings
+ezdxf
+shapely
+numpy
+openpyxl
+python-multipart
+aiofiles

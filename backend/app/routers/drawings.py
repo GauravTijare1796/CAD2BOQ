@@ -1,0 +1,182 @@
+import os
+import json
+import shutil
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, BackgroundTasks
+from sqlalchemy.orm import Session
+from typing import List
+from datetime import datetime, timezone
+
+from app.database import get_db
+from app.config import settings
+from app.models.models import Drawing, Element, QuantityCalculation, DrawingStatus
+from app.schemas.schemas import DrawingOut, DrawingListOut, ElementOut, ElementListOut, MessageOut, DrawingUpdate
+
+from app.services.cad_engine.parser import DXFParser
+from app.services.cad_engine.detector import ElementDetector
+from app.services.quantity_engine.calculator import QuantityCalculator
+from app.services.boq_engine.rules import BOQGenerator
+
+router = APIRouter(prefix="/drawings", tags=["drawings"])
+
+@router.post("/upload", response_model=DrawingOut)
+async def upload_drawing(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    if not file.filename.endswith('.dxf'):
+        raise HTTPException(status_code=400, detail="Only DXF files are supported")
+    
+    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+    filepath = os.path.join(settings.UPLOAD_DIR, file.filename)
+    
+    with open(filepath, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+        
+    file_size = os.path.getsize(filepath)
+    if file_size == 0:
+        os.remove(filepath)
+        raise HTTPException(status_code=400, detail="File is empty")
+        
+    drawing = Drawing(
+        name=file.filename.split('.dxf')[0],
+        filename=file.filename,
+        filepath=filepath,
+        file_size=file_size,
+        status=DrawingStatus.UPLOADED.value
+    )
+    db.add(drawing)
+    db.commit()
+    db.refresh(drawing)
+    return drawing
+
+@router.get("", response_model=DrawingListOut)
+def list_drawings(db: Session = Depends(get_db)):
+    drawings = db.query(Drawing).all()
+    return {"drawings": drawings, "total": len(drawings)}
+
+@router.get("/{id}", response_model=DrawingOut)
+def get_drawing(id: int, db: Session = Depends(get_db)):
+    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+    if not drawing:
+        raise HTTPException(status_code=404, detail="Drawing not found")
+    return drawing
+
+@router.post("/{id}/process", response_model=DrawingOut)
+def process_drawing(id: int, db: Session = Depends(get_db)):
+    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+    if not drawing:
+        raise HTTPException(status_code=404, detail="Drawing not found")
+        
+    drawing.status = DrawingStatus.PROCESSING.value
+    db.commit()
+    
+    try:
+        # 1. Parse DXF
+        parser = DXFParser()
+        parse_result = parser.parse(drawing.filepath)
+        if parse_result.errors:
+            drawing.status = DrawingStatus.ERROR.value
+            drawing.error_message = "; ".join(parse_result.errors)
+            db.commit()
+            return drawing
+            
+        drawing.unit = parse_result.unit
+        drawing.unit_confident = parse_result.unit_confident
+        
+        # 2. Detect elements
+        detector = ElementDetector()
+        detected_elements = detector.detect_all(parse_result.entities, unit=drawing.unit)
+        
+        # Clear old elements
+        db.query(Element).filter(Element.drawing_id == drawing.id).delete()
+        
+        # 3. Save elements and quantities
+        calculator = QuantityCalculator()
+        
+        saved_elements = []
+        for det_elem in detected_elements:
+            elem = Element(
+                element_id=det_elem.element_id,
+                drawing_id=drawing.id,
+                type=det_elem.type,
+                source_entity_id=det_elem.source_entity_id,
+                source_entity_type=det_elem.source_entity_type,
+                layer=det_elem.layer,
+                detection_method=det_elem.detection_method,
+                confidence=det_elem.confidence,
+                geometry_json=json.dumps(det_elem.geometry),
+                measurements_json=json.dumps(det_elem.measurements),
+                properties_json=json.dumps(det_elem.properties),
+            )
+            db.add(elem)
+            db.flush() # to get ID
+            
+            calc_result = calculator.calculate(elem.type, det_elem.measurements)
+            if calc_result:
+                qcalc = QuantityCalculation(
+                    element_id=elem.id,
+                    formula=calc_result.formula,
+                    formula_expression=calc_result.formula_expression,
+                    inputs_json=json.dumps(calc_result.inputs),
+                    quantity=calc_result.quantity,
+                    unit=calc_result.unit
+                )
+                db.add(qcalc)
+            saved_elements.append(elem)
+            
+        drawing.total_elements = len(saved_elements)
+        db.commit()
+        
+        # 5. Generate BOQ
+        boq_generator = BOQGenerator()
+        boq_generator.generate(drawing.id, saved_elements, db)
+        
+        drawing.status = DrawingStatus.PROCESSED.value
+        db.commit()
+        db.refresh(drawing)
+        return drawing
+        
+    except Exception as e:
+        drawing.status = DrawingStatus.ERROR.value
+        drawing.error_message = str(e)
+        db.commit()
+        db.refresh(drawing)
+        return drawing
+
+@router.patch("/{id}", response_model=DrawingOut)
+def rename_drawing(id: int, data: DrawingUpdate, db: Session = Depends(get_db)):
+    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+    if not drawing:
+        raise HTTPException(status_code=404, detail="Drawing not found")
+    if data.name.strip():
+        drawing.name = data.name.strip()
+        db.commit()
+        db.refresh(drawing)
+    return drawing
+
+@router.delete("/{id}", response_model=MessageOut)
+def delete_drawing(id: int, db: Session = Depends(get_db)):
+    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+    if not drawing:
+        raise HTTPException(status_code=404, detail="Drawing not found")
+    # Remove uploaded file if it exists
+    try:
+        if os.path.exists(drawing.filepath):
+            os.remove(drawing.filepath)
+    except Exception:
+        pass
+    db.delete(drawing)
+    db.commit()
+    return {"message": f"Drawing '{drawing.name}' deleted successfully"}
+
+@router.get("/{id}/elements", response_model=ElementListOut)
+def get_drawing_elements(id: int, db: Session = Depends(get_db)):
+    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+    if not drawing:
+        raise HTTPException(status_code=404, detail="Drawing not found")
+    
+    elements = drawing.elements
+    return {
+        "elements": elements,
+        "total": len(elements),
+        "verified": sum(1 for e in elements if e.verification_status == "verified"),
+        "pending": sum(1 for e in elements if e.verification_status == "pending"),
+        "rejected": sum(1 for e in elements if e.verification_status == "rejected"),
+    }
