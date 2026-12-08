@@ -111,6 +111,7 @@ def process_drawing(id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Drawing not found")
         
     drawing.status = DrawingStatus.PROCESSING.value
+    drawing.boq_stale = True
     db.commit()
     
     try:
@@ -131,7 +132,9 @@ def process_drawing(id: int, db: Session = Depends(get_db)):
         detected_elements = detector.detect_all(parse_result.entities, unit=drawing.unit)
         
         # Clear old elements
-        db.query(Element).filter(Element.drawing_id == drawing.id).delete()
+        for previous in list(drawing.elements):
+            db.delete(previous)
+        db.flush()
         
         # 3. Save elements and quantities
         calculator = QuantityCalculator()
@@ -168,11 +171,10 @@ def process_drawing(id: int, db: Session = Depends(get_db)):
             saved_elements.append(elem)
             
         drawing.total_elements = len(saved_elements)
+        drawing.verified_elements = 0
         db.commit()
         
-        # 5. Generate BOQ
-        boq_generator = BOQGenerator()
-        boq_generator.generate(drawing.id, saved_elements, db)
+        # BOQ generation is an explicit command after human review.
         
         drawing.status = DrawingStatus.PROCESSED.value
         db.commit()

@@ -17,7 +17,9 @@ def get_db():
         db.close()
 
 def init_db():
+    from app.schema_upgrade import upgrade_sqlite_boq_stale
     Base.metadata.create_all(bind=engine)
+    upgrade_sqlite_boq_stale(engine)
     db = SessionLocal()
     from app.models.models import Drawing
     from scripts.seed_demo import seed_demo_project

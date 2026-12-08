@@ -1,12 +1,13 @@
 import json
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.models import Drawing, Element, BOQItem, VerificationStatus
 from app.schemas.schemas import BOQOut, BOQItemOut, TraceabilityOut, TraceabilityItem
 from app.services.boq_engine.rules import BOQGenerator
 from app.services.boq_engine.exporter import ExcelExporter
+from app.services.boq_engine.workflow import review_conflict, accepted_elements
 
 router = APIRouter(prefix="/drawings", tags=["boq"])
 
@@ -42,22 +43,36 @@ def get_boq(id: int, db: Session = Depends(get_db)):
         
     elements = drawing.elements
     
-    # Regenerate BOQ to reflect any element edits
-    generator = BOQGenerator()
-    boq_items = generator.generate(drawing.id, elements, db)
+    conflict = review_conflict(drawing)
+    if conflict:
+        return JSONResponse(status_code=409, content=conflict)
+    boq_items = db.query(BOQItem).filter_by(drawing_id=id).order_by(BOQItem.sr_no).all()
     
     total_elements = len(elements)
-    verified_count = sum(1 for e in elements if e.verification_status == VerificationStatus.VERIFIED.value)
+    verified_count = len(accepted_elements(drawing))
     
     return {
         "drawing_id": drawing.id,
         "drawing_name": drawing.name,
         "items": _serialize_boq_items(boq_items),
         "total_items": len(boq_items),
-        "all_verified": verified_count == total_elements and total_elements > 0,
+        "all_verified": not any(e.verification_status == 'pending' for e in elements),
+        "boq_stale": drawing.boq_stale,
         "verified_count": verified_count,
         "total_elements": total_elements
     }
+
+@router.post("/{id}/boq/generate", response_model=BOQOut)
+def generate_boq(id: int, db: Session = Depends(get_db)):
+    drawing = db.get(Drawing, id)
+    if drawing is None:
+        raise HTTPException(status_code=404, detail="Drawing not found")
+    conflict = review_conflict(drawing)
+    if conflict:
+        return JSONResponse(status_code=409, content=conflict)
+    BOQGenerator().generate(id, drawing.elements, db)
+    return get_boq(id, db)
+
 
 @router.get("/{id}/traceability", response_model=TraceabilityOut)
 def get_traceability(id: int, db: Session = Depends(get_db)):
@@ -109,11 +124,13 @@ def export_excel(id: int, db: Session = Depends(get_db)):
     if not drawing:
         raise HTTPException(status_code=404, detail="Drawing not found")
         
-    generator = BOQGenerator()
-    boq_items = generator.generate(drawing.id, drawing.elements, db)
+    conflict = review_conflict(drawing, export=True)
+    if conflict:
+        return JSONResponse(status_code=409, content=conflict)
+    boq_items = db.query(BOQItem).filter_by(drawing_id=id).order_by(BOQItem.sr_no).all()
     
     exporter = ExcelExporter()
-    output = exporter.export(drawing, boq_items, drawing.elements)
+    output = exporter.export(drawing, boq_items, accepted_elements(drawing))
     
     return StreamingResponse(
         output,

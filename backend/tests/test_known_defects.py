@@ -8,7 +8,7 @@ One defect = one commit. Never remove a marker without fixing the defect.
 import pytest
 
 from app.models.models import AuditLog, BOQItem, Drawing
-from tests.conftest import upload, upload_and_process, boq_by_sr, elements
+from tests.conftest import upload, upload_and_process, boq_by_sr, elements, verify_all
 from tests.dxf_factory import build_plan, CORRUPT_DXF
 
 defect = lambda code, why: pytest.mark.xfail(strict=True, reason=f"{code}: {why}")
@@ -43,13 +43,11 @@ def test_upload_honours_custom_name(client):
     assert r.json()["name"] == "My House"
 
 
-@defect("D05", "Excel export is allowed while elements are still pending (spec FR-063 -> 409)")
 def test_export_blocked_while_elements_pending(client):
     out = upload_and_process(client, build_plan("mm"))
     assert client.get(f"/api/drawings/{out['id']}/export/excel").status_code == 409
 
 
-@defect("D06", "BOQ counts pending (unreviewed) elements; spec says verified/manual only")
 def test_boq_does_not_count_unreviewed_elements(client):
     out = upload_and_process(client, build_plan("mm"))
     r = client.get(f"/api/drawings/{out['id']}/boq")
@@ -69,7 +67,6 @@ def test_metre_drawing_without_room_layer_derives_rooms(client):
     assert any(e["type"] == "room" for e in elements(client, out["id"]))
 
 
-@defect("D09", "editing an element neither sets status 'modified' nor writes an audit entry")
 def test_edit_sets_modified_and_audits(client, db):
     out = upload_and_process(client, build_plan("mm"))
     el = next(e for e in elements(client, out["id"]) if e["type"] == "wall")
@@ -92,9 +89,10 @@ def test_door_made_of_two_entities_counts_once(client):
     assert boq_by_sr(client, out["id"])[2]["quantity"] == 2
 
 
-@defect("D12", "reading the BOQ deletes and recreates its rows on every GET")
 def test_get_boq_does_not_mutate_stored_rows(client, db):
     out = upload_and_process(client, build_plan("mm"))
+    verify_all(client, out["id"])
+    client.post(f"/api/drawings/{out['id']}/boq/generate")
     client.get(f"/api/drawings/{out['id']}/boq")
     row = db.query(BOQItem).filter_by(drawing_id=out["id"], sr_no=1).one()
     row.description = "MARKER-EDITED-BY-TEST"      # witness: a pure read must leave this alone

@@ -64,6 +64,13 @@ def upload_and_process(client, content: bytes, filename="plan.dxf") -> dict:
 
 
 def boq_by_sr(client, did: int) -> dict:
+    # Setup for legacy quantity tests: complete pending review and explicitly generate.
+    # Preserve rejected/modified decisions made by the test.
+    for el in elements(client, did):
+        if el["verification_status"] == "pending":
+            client.post(f"/api/elements/{el['id']}/verify", json={"verified_by": "tester"})
+    generated = client.post(f"/api/drawings/{did}/boq/generate")
+    assert generated.status_code == 200, generated.text
     r = client.get(f"/api/drawings/{did}/boq")
     assert r.status_code == 200, r.text
     return {i["sr_no"]: i for i in r.json()["items"]}

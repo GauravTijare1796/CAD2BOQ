@@ -14,6 +14,7 @@ class DrawingOut(BaseModel):
     unit_confident: bool
     total_elements: int
     verified_elements: int
+    boq_stale: bool
     created_at: datetime
     updated_at: datetime
     error_message: Optional[str] = None
@@ -62,6 +63,7 @@ class ElementUpdate(BaseModel):
     measurements: Optional[Dict[str, Any]] = None
     type: Optional[str] = None
     layer: Optional[str] = None
+    performed_by: str = "demo_user"
 
 class VerifyRequest(BaseModel):
     verified_by: str = "demo_user"
@@ -136,6 +138,7 @@ class BOQOut(BaseModel):
     all_verified: bool
     verified_count: int
     total_elements: int
+    boq_stale: bool
 
 class DrawingUpdate(BaseModel):
     name: str

@@ -6,7 +6,7 @@ import pytest
 from openpyxl import load_workbook
 
 from app.models.models import AuditLog
-from tests.conftest import upload, upload_and_process, boq_by_sr, elements
+from tests.conftest import upload, upload_and_process, boq_by_sr, elements, verify_all
 from tests.dxf_factory import (build_plan, build_empty, CORRUPT_DXF,
                                EXPECTED_WALL_VOLUME_M3, EXPECTED_ROOM_AREA_M2)
 
@@ -113,6 +113,8 @@ def test_traceability_covers_every_element(client):
 
 def test_excel_export_has_boq_and_traceability_sheets(client):
     out = upload_and_process(client, build_plan("mm"))
+    verify_all(client, out["id"])
+    client.post(f"/api/drawings/{out['id']}/boq/generate")
     r = client.get(f"/api/drawings/{out['id']}/export/excel")
     assert r.status_code == 200
     wb = load_workbook(io.BytesIO(r.content))

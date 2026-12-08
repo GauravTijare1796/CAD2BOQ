@@ -1,7 +1,7 @@
 import json
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
-from app.models.models import Element, BOQItem, QuantityCalculation
+from app.models.models import Element, BOQItem, QuantityCalculation, Drawing
 
 # Deterministic BOQ rules — these map element types to BOQ line items
 # In V2 this would be loaded from a user-configurable rules table
@@ -55,7 +55,7 @@ class BOQGenerator:
         for rule in self.rules:
             elem_type = rule['element_type']
             matching = [e for e in elements if e.type == elem_type 
-                       and e.verification_status in ('verified', 'modified', 'pending')]
+                       and e.verification_status in ('verified', 'modified')]
             
             if not matching:
                 continue
@@ -93,5 +93,7 @@ class BOQGenerator:
             db.add(boq_item)
             boq_items.append(boq_item)
         
+        drawing = db.get(Drawing, drawing_id)
+        drawing.boq_stale = False
         db.commit()
         return boq_items

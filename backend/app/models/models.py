@@ -32,6 +32,7 @@ class Drawing(Base):
     unit_confident = Column(Boolean, default=False)
     total_elements = Column(Integer, default=0)
     verified_elements = Column(Integer, default=0)
+    boq_stale = Column(Boolean, nullable=False, default=True, server_default="1")
     created_at = Column(DateTime, default=utcnow)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
     error_message = Column(Text, nullable=True)
