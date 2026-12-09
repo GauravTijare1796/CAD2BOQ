@@ -54,14 +54,12 @@ def test_boq_does_not_count_unreviewed_elements(client):
     assert r.status_code == 409 or r.json()["items"] == []
 
 
-@defect("D07", "unitless drawings are scaled as mm, so every wall silently disappears")
 def test_unitless_drawing_assumes_metres_and_keeps_walls(client):
     out = upload_and_process(client, build_plan("unitless"))
     walls = [e for e in elements(client, out["id"]) if e["type"] == "wall"]
     assert len(walls) == 5 and out["unit_confident"] is False
 
 
-@defect("D08", "rooms are never derived from walls in metre drawings (area threshold in raw units)")
 def test_metre_drawing_without_room_layer_derives_rooms(client):
     out = upload_and_process(client, build_plan("m", room_layer=False))
     assert any(e["type"] == "room" for e in elements(client, out["id"]))
@@ -76,14 +74,12 @@ def test_edit_sets_modified_and_audits(client, db):
     assert db.query(AuditLog).filter_by(element_id=el["id"], action="edit").count() == 1
 
 
-@defect("D10", "block (INSERT) doors/windows carry no 'points', so the SVG viewer cannot draw them")
 def test_block_door_geometry_is_renderable(client):
     out = upload_and_process(client, build_plan("mm", door_style="insert"))
     doors = [e for e in elements(client, out["id"]) if e["type"] == "door"]
     assert doors and all(d["geometry"].get("points") for d in doors)
 
 
-@defect("D11", "a door drawn as leaf line + swing arc is counted twice")
 def test_door_made_of_two_entities_counts_once(client):
     out = upload_and_process(client, build_plan("mm", door_style="line_arc"))
     assert boq_by_sr(client, out["id"])[2]["quantity"] == 2

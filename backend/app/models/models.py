@@ -30,6 +30,7 @@ class Drawing(Base):
     file_size = Column(Integer, default=0)
     unit = Column(String(20), default="mm")
     unit_confident = Column(Boolean, default=False)
+    unit_override = Column(String(20), nullable=True)
     total_elements = Column(Integer, default=0)
     verified_elements = Column(Integer, default=0)
     boq_stale = Column(Boolean, nullable=False, default=True, server_default="1")
@@ -38,6 +39,10 @@ class Drawing(Base):
     error_message = Column(Text, nullable=True)
     elements = relationship("Element", back_populates="drawing", cascade="all, delete-orphan")
     boq_items = relationship("BOQItem", back_populates="drawing", cascade="all, delete-orphan")
+
+    @property
+    def unit_source(self):
+        return 'user-entered' if self.unit_override else ('extracted' if self.unit_confident else 'assumed (default)')
 
 class Element(Base):
     __tablename__ = "elements"

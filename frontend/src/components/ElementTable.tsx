@@ -1,3 +1,4 @@
+import Measurement from './Measurement';
 import React from 'react';
 import type { Element } from '../types';
 import StatusBadge from './StatusBadge';
@@ -21,11 +22,8 @@ const ElementTable: React.FC<ElementTableProps> = ({ elements, onRowClick, selec
   };
 
   const getMainMeasurement = (el: Element) => {
-    if (!el.measurements) return '-';
-    if (el.type === 'wall' && el.measurements.length) return `L: ${el.measurements.length.toFixed(2)}`;
-    if (el.type === 'door' && el.measurements.width) return `W: ${el.measurements.width.toFixed(2)}`;
-    if (el.type === 'room' && el.measurements.area) return `A: ${el.measurements.area.toFixed(2)}`;
-    return '-';
+    const key = el.type === 'wall' ? 'length' : el.type === 'room' ? 'area' : 'width';
+    return el.measurements[key] !== undefined ? <Measurement name={key} value={el.measurements[key]} sources={el.properties.measurement_sources} /> : '-';
   };
 
   return (
@@ -37,7 +35,7 @@ const ElementTable: React.FC<ElementTableProps> = ({ elements, onRowClick, selec
             <th className="px-4 py-3">Type</th>
             <th className="px-4 py-3">Layer</th>
             <th className="px-4 py-3">Method</th>
-            <th className="px-4 py-3">Confidence</th>
+            <th className="px-4 py-3">Rule match score</th>
             <th className="px-4 py-3">Measurement</th>
             <th className="px-4 py-3">Status</th>
           </tr>

@@ -13,3 +13,11 @@ session must not run the server or upgrade helper against cad2boq.db.
 Back up an existing database before applying any deployment migration. Alembic and
 PostgreSQL schema migrations remain Step 9. No legacy production database has been
 upgraded as part of Step 3 validation.
+
+## Step 4 unit override
+
+The same idempotent helper also adds nullable `unit_override VARCHAR(20)`.
+NULL means use the DXF header (or provisional metres); a saved choice survives
+reprocessing. Existing drawing rows are retained. New databases receive both
+columns through SQLAlchemy metadata. The Step 4 legacy upgrade test uses a
+disposable database; cad2boq.db was not opened or upgraded.

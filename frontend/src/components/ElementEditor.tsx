@@ -1,3 +1,4 @@
+import { measurementUnit } from './Measurement';
 import React, { useState } from 'react';
 import { apiClient } from '../api';
 import type { Element } from '../types';
@@ -11,7 +12,7 @@ export default function ElementEditor({ element, onSaved, onCancel }: {
   const [actor, setActor] = useState('demo_user');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const unit = (key: string) => key === 'count' ? 'nos' : key === 'area' ? 'm²' : key === 'value' ? 'drawing units' : 'm';
+  const unit = measurementUnit;
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true); setError('');
@@ -25,7 +26,8 @@ export default function ElementEditor({ element, onSaved, onCancel }: {
     <h3 className="font-semibold">Edit {element.element_id}</h3>
     <p className="text-xs">Saving records your review, recalculates quantities, and marks the BOQ out of date.</p>
     {Object.entries(measurements).map(([key, value]) => <label key={key} className="block text-sm">
-      {key} ({unit(key)})
+      {key} ({key === 'value' ? element.measurements.value_unit || unit(key) : unit(key)})
+      <small className="block text-slate-500">{element.properties.measurement_sources?.[key] || 'provenance unavailable'}</small>
       <input aria-label={`${element.element_id} ${key}`} type="number" min="0" step="any" required
         value={value} onChange={e => setMeasurements({ ...measurements, [key]: Number(e.target.value) })}
         className="block border rounded px-2 py-1 w-full" />

@@ -39,7 +39,7 @@ def generate():
     
     # Doors
     msp.add_line((4500, 0), (5500, 0), dxfattribs={"layer": "DOOR"})
-    msp.add_line((8500, 0), (9500, 0), dxfattribs={"layer": "DOOR"})
+    msp.add_line((7000, 0), (8000, 0), dxfattribs={"layer": "DOOR"})
     
     # Windows
     msp.add_line((0, 1000), (0, 2000), dxfattribs={"layer": "WINDOW"})

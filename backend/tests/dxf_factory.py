@@ -12,7 +12,7 @@ EXPECTED_WALL_LENGTH_M = 30.0
 EXPECTED_WALL_VOLUME_M3 = 30.0 * 3.0 * 0.23   # 20.7
 EXPECTED_ROOM_AREA_M2 = 36.0
 
-INSUNITS = {"mm": 4, "cm": 5, "m": 6, "unitless": 0}
+INSUNITS = {"mm": 4, "cm": 5, "m": 6, "unitless": 0, "ft": 2}
 
 
 def _to_bytes(doc) -> bytes:
@@ -24,7 +24,7 @@ def _to_bytes(doc) -> bytes:
 def build_plan(units="mm", room_layer=True, door_style="line", walls=True) -> bytes:
     """units: 'mm' | 'm' | 'unitless'. Coordinates are in the declared unit
     ('unitless' drawings are drawn in metres but carry no unit header)."""
-    s = 1000.0 if units == "mm" else 1.0
+    s = {"mm": 1000.0, "cm": 100.0, "ft": 1 / 0.3048}.get(units, 1.0)
     doc = ezdxf.new("R2010")
     doc.header["$INSUNITS"] = INSUNITS[units]
     for name in ("WALL", "DOOR", "WINDOW", "ROOM"):

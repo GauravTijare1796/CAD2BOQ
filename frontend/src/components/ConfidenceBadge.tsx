@@ -25,7 +25,7 @@ const ConfidenceBadge: React.FC<ConfidenceBadgeProps> = ({ confidence }) => {
   return (
     <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium ${bgColor} ${textColor} border ${borderColor}`}>
       <span className={`w-2 h-2 rounded-full ${color}`}></span>
-      {(confidence * 100).toFixed(1)}%
+      Rule match score: {(confidence * 100).toFixed(1)}%
     </span>
   );
 };

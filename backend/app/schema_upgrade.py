@@ -13,3 +13,5 @@ def upgrade_sqlite_boq_stale(engine):
             connection.execute(text(
                 "ALTER TABLE drawings ADD COLUMN boq_stale BOOLEAN NOT NULL DEFAULT 1"
             ))
+        if "unit_override" not in {c["name"] for c in inspect(connection).get_columns("drawings")}:
+            connection.execute(text("ALTER TABLE drawings ADD COLUMN unit_override VARCHAR(20)"))

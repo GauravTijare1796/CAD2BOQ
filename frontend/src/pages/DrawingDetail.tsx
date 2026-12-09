@@ -1,3 +1,4 @@
+import UnitSelector from '../components/UnitSelector';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiClient } from '../api';
@@ -119,6 +120,7 @@ const DrawingDetail: React.FC = () => {
         )}
       </header>
 
+      <UnitSelector drawing={drawing} onSaved={fetchData} />
       {drawing.status === 'error' && (
         <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3 text-red-700">
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
@@ -148,7 +150,7 @@ const DrawingDetail: React.FC = () => {
                 <h3 className="font-semibold text-slate-700 text-sm">Visual Verification</h3>
                 {!drawing.unit_confident && (
                   <span className="flex items-center gap-1 text-xs text-amber-700 bg-amber-100 px-2 py-1 rounded border border-amber-200">
-                    <AlertTriangle className="w-3 h-3" /> Unit confidence low ({drawing.unit})
+                    <AlertTriangle className="w-3 h-3" /> Units provisional ({drawing.unit})
                   </span>
                 )}
               </div>

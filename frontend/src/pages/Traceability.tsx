@@ -1,3 +1,4 @@
+import Measurement from '../components/Measurement';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiClient } from '../api';
@@ -56,9 +57,9 @@ const TraceabilityCard: React.FC<{ item: TraceabilityItem }> = ({ item }) => {
           <div className="pt-2 border-t border-blue-100">
             <div className="text-[10px] text-slate-400 font-bold uppercase mb-1 flex items-center gap-1"><Ruler className="w-3 h-3" /> Measurements</div>
             <div className="text-xs font-mono text-slate-700">
-              {Object.entries(item.measurements).map(([k, v]) => (
+              {Object.entries(item.measurements).filter(([k]) => k !== 'value_unit').map(([k, v]) => (
                 <div key={k} className="flex justify-between">
-                  <span>{k}:</span> <span>{typeof v === 'number' ? v.toFixed(4) : String(v)}</span>
+                  <span>{k}:</span> <span><Measurement name={k} value={v} sources={item.properties.measurement_sources} units={{value: item.measurements.value_unit}} /></span>
                 </div>
               ))}
             </div>

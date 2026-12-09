@@ -3,6 +3,8 @@ from app.services.element_review import ACCEPTED
 
 
 def review_conflict(drawing, *, export=False):
+    if not drawing.unit_confident:
+        return {"detail": "Confirm drawing units before final BOQ generation or export"}
     pending = [e.element_id for e in drawing.elements if e.verification_status == "pending"]
     if pending:
         return {"detail": f"{len(pending)} elements still need review",

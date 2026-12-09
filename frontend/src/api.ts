@@ -19,6 +19,7 @@ export const apiClient = {
     return api.post<Drawing>('/drawings/upload', formData);
   },
   processDrawing: (id: number) => api.post<Drawing>(`/drawings/${id}/process`),
+  selectUnit: (id: number, unit: string) => api.post<{ drawing: Drawing; warning: string }>(`/drawings/${id}/unit`, { unit }),
   renameDrawing: (id: number, name: string) => api.patch<Drawing>(`/drawings/${id}`, { name }),
   deleteDrawing: (id: number) => api.delete(`/drawings/${id}`),
   

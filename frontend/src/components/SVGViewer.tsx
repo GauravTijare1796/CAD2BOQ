@@ -40,7 +40,7 @@ const SVGViewer: React.FC<SVGViewerProps> = ({ elements, onElementClick, selecte
     });
 
     if (minX === Infinity) return;
-    const pad = Math.max(maxX - minX, maxY - minY) * 0.08;
+    const pad = Math.max(maxX - minX, maxY - minY, 1) * 0.08;
     setViewBox({ x: minX - pad, y: minY - pad, w: maxX - minX + pad * 2, h: maxY - minY + pad * 2 });
     setPan({ x: 0, y: 0 });
     setScale(1);
@@ -71,47 +71,26 @@ const SVGViewer: React.FC<SVGViewerProps> = ({ elements, onElementClick, selecte
 
     const isSelected = el.element_id === selectedElementId;
     const style = TYPE_STYLES[el.type] || TYPE_STYLES.dimension;
-    const sw = isSelected ? style.strokeWidth * 2.5 : style.strokeWidth;
+    const sw = (isSelected ? style.strokeWidth * 2.5 : style.strokeWidth) * viewBox.w / 1000;
     const stroke = isSelected ? '#f97316' : style.stroke;
 
-    if (geo.type === 'polygon' && pts.length >= 3) {
-      const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]},${p[1]}`).join(' ') + ' Z';
-      return (
-        <path key={el.id} d={d} stroke={stroke} strokeWidth={sw}
-          fill={style.fill} fillOpacity={style.fillOpacity}
-          strokeDasharray={style.dash}
-          className="cursor-pointer hover:opacity-75 transition-opacity"
-          onClick={(e) => { e.stopPropagation(); onElementClick?.(el); }} />
-      );
-    }
-
-    // line / polyline — draw segments between consecutive points
-    const lines = [];
-    for (let i = 0; i < pts.length - 1; i++) {
-      lines.push(
-        <line key={i} x1={pts[i][0]} y1={pts[i][1]} x2={pts[i+1][0]} y2={pts[i+1][1]}
-          stroke={stroke} strokeWidth={sw} strokeDasharray={style.dash}
-          strokeLinecap="round" />
-      );
-    }
-
-    // Draw a small circle at midpoint for doors/windows so they're visible
-    if ((el.type === 'door' || el.type === 'window') && pts.length >= 2) {
-      const mx = (pts[0][0] + pts[pts.length-1][0]) / 2;
-      const my = (pts[0][1] + pts[pts.length-1][1]) / 2;
-      const r = viewBox.w * 0.012;
-      lines.push(
-        <circle key="marker" cx={mx} cy={my} r={r}
-          fill={stroke} fillOpacity={0.25} stroke={stroke} strokeWidth={sw * 0.6} />
-      );
-    }
-
-    return (
-      <g key={el.id} className="cursor-pointer hover:opacity-75 transition-opacity"
-        onClick={(e) => { e.stopPropagation(); onElementClick?.(el); }}>
-        {lines}
-      </g>
-    );
+    const renderGeometry = (shape: Record<string, any>, key: string): React.ReactNode => {
+      if (shape.children?.length) return <g key={key}>{shape.children.map((child: Record<string, any>, i: number) => renderGeometry(child, `${key}-${i}`))}</g>;
+      if (shape.type === 'text') return <text key={key} x={shape.x} y={shape.y}
+        fontSize={shape.height || viewBox.w * .02} fill={stroke}
+        transform={`translate(0,${2 * shape.y}) scale(1,-1)`}>{shape.text}</text>;
+      const points: number[][] = shape.points || [];
+      if (points.length < 2) return null;
+      const closed = shape.type === 'polygon' || shape.is_closed || shape.type === 'circle' || shape.type === 'block_ref';
+      const d = points.map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ') + (closed ? ' Z' : '');
+      return <path key={key} d={d} stroke={stroke} strokeWidth={sw}
+        fill={shape.type === 'polygon' ? style.fill : 'none'} fillOpacity={style.fillOpacity}
+        strokeDasharray={style.dash ? `${viewBox.w * .008},${viewBox.w * .004}` : undefined} />;
+    };
+    return <g key={el.id} className="cursor-pointer hover:opacity-75 transition-opacity"
+      onClick={e => { e.stopPropagation(); onElementClick?.(el); }}>
+      {renderGeometry(geo, String(el.id))}
+    </g>;
   };
 
   // Flip Y axis — DXF Y grows up, SVG Y grows down
