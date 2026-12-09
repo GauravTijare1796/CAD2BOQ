@@ -49,7 +49,7 @@ class ElementDetector:
         
         scale = self._get_scale_factor(unit)
         
-        for entity in entities:
+        for entity in self._group_openings(entities):
             layer = entity.get('layer', '').upper()
             etype = entity.get('type', '')
             geo = entity.get('geometry', {})
@@ -84,13 +84,13 @@ class ElementDetector:
             
             # Dimension detection
             elif self._matches_patterns(layer, self.DIM_PATTERNS) or etype == 'DIMENSION':
-                dim_elem = self._detect_dimension(entity)
+                dim_elem = self._detect_dimension(entity, scale)
                 if dim_elem:
                     elements.append(dim_elem)
             
             # Text detection
             elif etype in ('TEXT', 'MTEXT') or self._matches_patterns(layer, self.TEXT_PATTERNS):
-                dim_elem = self._detect_dimension(entity)
+                dim_elem = self._detect_dimension(entity, scale)
                 if dim_elem:
                     elements.append(dim_elem)
         
@@ -100,8 +100,69 @@ class ElementDetector:
             rooms = self._detect_rooms_from_walls(wall_lines, scale)
             elements.extend(rooms)
         
+        for element in elements:
+            assumed = {'wall': {'height', 'thickness'}, 'door': {'height', 'width'}, 'window': {'height', 'width', 'sill_height'}}.get(element.type, set())
+            element.properties['measurement_sources'] = {key: ('assumed (default)' if key in assumed else 'extracted') for key in element.measurements}
+            if element.type in ('door', 'window'):
+                element.properties['source_entity_ids'] = element.geometry.get('source_entity_ids', [element.source_entity_id])
+                if element.properties.get('width_extracted'):
+                    element.properties['measurement_sources']['width'] = 'extracted'
         return elements
     
+    def _opening_width(self, entity, scale, kind):
+        geo = entity.get('geometry', {})
+        geometries = geo.get('children', []) if geo.get('type') in ('symbol', 'block_ref') else [geo]
+        # Arc radius is a door leaf length; do not use sampled arc chord length.
+        for geometry in geometries:
+            if geometry.get('type') == 'arc' and kind == 'door':
+                width = geometry['radius'] * scale
+                if .5 <= width <= 3:
+                    return round(width, 4)
+        for geometry in geometries:
+            points = geometry.get('points', [])
+            if geometry.get('type') in ('line', 'polyline') and len(points) >= 2:
+                width = math.dist(points[0], points[-1]) * scale
+                low, high = (.5, 3) if kind == 'door' else (.3, 5)
+                if low <= width <= high:
+                    return round(width, 4)
+        return None
+
+    def _group_openings(self, entities):
+        # Connected components of touching same-layer symbol bounding boxes.
+        remaining = list(entities)
+        output = []
+        def bounds(entity):
+            points = entity.get('geometry', {}).get('points', [])
+            if not points:
+                return None
+            return min(p[0] for p in points), min(p[1] for p in points), max(p[0] for p in points), max(p[1] for p in points)
+        def touches(a, b):
+            a, b = bounds(a), bounds(b)
+            return a is not None and b is not None and a[0] <= b[2] + 1e-8 and b[0] <= a[2] + 1e-8 and a[1] <= b[3] + 1e-8 and b[1] <= a[3] + 1e-8
+        while remaining:
+            first = remaining.pop(0)
+            layer = first.get('layer', '')
+            if not (self._matches_patterns(layer, self.DOOR_PATTERNS) or self._matches_patterns(layer, self.WINDOW_PATTERNS)):
+                output.append(first)
+                continue
+            group = [first]
+            changed = True
+            while changed:
+                changed = False
+                for candidate in list(remaining):
+                    if candidate.get('layer', '') == layer and any(touches(candidate, member) for member in group):
+                        group.append(candidate)
+                        remaining.remove(candidate)
+                        changed = True
+            if len(group) == 1:
+                output.append(first)
+            else:
+                points = [p for member in group for p in member['geometry'].get('points', [])]
+                x0, y0 = min(p[0] for p in points), min(p[1] for p in points)
+                x1, y1 = max(p[0] for p in points), max(p[1] for p in points)
+                output.append({**first, 'geometry': {'type': 'symbol', 'points': [[x0,y0],[x1,y0],[x1,y1],[x0,y1]], 'children': [member['geometry'] for member in group], 'source_entity_ids': [member['handle'] for member in group]}})
+        return output
+
     def _matches_patterns(self, layer: str, patterns: List[str]) -> bool:
         layer_upper = layer.upper()
         for pattern in patterns:
@@ -117,9 +178,9 @@ class ElementDetector:
             'm': 1.0,
             'in': 0.0254,
             'ft': 0.3048,
-            'unitless': 0.001,  # Assume mm
+            'unitless': 1.0,  # Provisional metres; final output requires confirmation
         }
-        return scales.get(unit, 0.001)
+        return scales.get(unit, 1.0)
     
     def _detect_wall(self, entity: Dict, scale: float) -> Optional[DetectedElement]:
         geo = entity.get('geometry', {})
@@ -175,19 +236,10 @@ class ElementDetector:
         width = 0.9  # Default 900mm door
         height = 2.1  # Default 2100mm door
         
-        if geo.get('type') == 'block_ref':
-            x_scale = geo.get('x_scale', 1.0)
-            if x_scale != 1.0:
-                width = round(abs(x_scale) * scale, 4) if abs(x_scale) > 10 else width
-        elif 'points' in geo:
-            points = geo['points']
-            if len(points) >= 2:
-                dx = points[-1][0] - points[0][0]
-                dy = points[-1][1] - points[0][1]
-                w = math.sqrt(dx*dx + dy*dy) * scale
-                if 0.5 <= w <= 3.0:
-                    width = round(w, 4)
-        
+        extracted_width = self._opening_width(entity, scale, 'door')
+        if extracted_width is not None:
+            width = extracted_width
+
         return DetectedElement(
             element_id=f"DOOR-{self.door_count:03d}",
             elem_type="door",
@@ -201,7 +253,7 @@ class ElementDetector:
                 'count': 1,
             },
             confidence=0.90,
-            properties={}
+            properties={'width_extracted': extracted_width is not None}
         )
     
     def _detect_window(self, entity: Dict, scale: float) -> Optional[DetectedElement]:
@@ -216,15 +268,10 @@ class ElementDetector:
         height = 1.2  # Default 1200mm window
         sill_height = 0.9  # Default 900mm sill
         
-        if 'points' in geo:
-            points = geo['points']
-            if len(points) >= 2:
-                dx = points[-1][0] - points[0][0]
-                dy = points[-1][1] - points[0][1]
-                w = math.sqrt(dx*dx + dy*dy) * scale
-                if 0.3 <= w <= 5.0:
-                    width = round(w, 4)
-        
+        extracted_width = self._opening_width(entity, scale, 'window')
+        if extracted_width is not None:
+            width = extracted_width
+
         return DetectedElement(
             element_id=f"WIN-{self.window_count:03d}",
             elem_type="window",
@@ -239,7 +286,7 @@ class ElementDetector:
                 'count': 1,
             },
             confidence=0.90,
-            properties={}
+            properties={'width_extracted': extracted_width is not None}
         )
     
     def _detect_room_from_entity(self, entity: Dict, scale: float) -> Optional[DetectedElement]:
@@ -257,7 +304,7 @@ class ElementDetector:
             if coords[0] != coords[-1]:
                 coords.append(coords[0])
             polygon = Polygon(coords)
-            if not polygon.is_valid or polygon.area < 1:
+            if not polygon.is_valid or polygon.area * scale * scale < 0.5:
                 return None
             
             area_m2 = round(polygon.area * scale * scale, 4)
@@ -314,7 +361,7 @@ class ElementDetector:
             polygons = list(polygonize(merged))
             
             for polygon in polygons:
-                if polygon.is_valid and polygon.area > 100:  # Min area in drawing units
+                if polygon.is_valid and polygon.area * scale * scale >= 0.5:  # Physical area in m2
                     area_m2 = round(polygon.area * scale * scale, 4)
                     perimeter_m = round(polygon.length * scale, 4)
                     
@@ -347,7 +394,7 @@ class ElementDetector:
         
         return rooms
     
-    def _detect_dimension(self, entity: Dict) -> Optional[DetectedElement]:
+    def _detect_dimension(self, entity: Dict, scale: float = 1.0) -> Optional[DetectedElement]:
         geo = entity.get('geometry', {})
         handle = entity.get('handle', '')
         etype = entity.get('type', '')
@@ -368,7 +415,8 @@ class ElementDetector:
             geometry=geo,
             measurements={
                 'text': text,
-                'value': geo.get('actual_measurement'),
+                'value': (geo['actual_measurement'] * (1 if geo.get('angular') else scale)) if geo.get('actual_measurement') is not None else None,
+                'value_unit': 'deg' if geo.get('angular') else 'm',
             },
             confidence=0.80,
             properties={}

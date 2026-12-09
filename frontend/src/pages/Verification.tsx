@@ -1,3 +1,5 @@
+import Measurement from '../components/Measurement';
+import UnitSelector from '../components/UnitSelector';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiClient } from '../api';
@@ -90,6 +92,10 @@ const Verification: React.FC = () => {
   return (
     <div className="p-8 max-w-6xl mx-auto">
       <button onClick={() => navigate(`/drawing/${id}/boq`)} className="float-right px-4 py-2 bg-indigo-100 rounded">Review / generate BOQ</button>
+      {drawing && <UnitSelector drawing={drawing} onSaved={async () => {
+        const [doc, els] = await Promise.all([apiClient.getDrawing(Number(id)), apiClient.getElements(Number(id))]);
+        setDrawing(doc.data); setElements(els.data.elements); setEditing(null);
+      }} />}
       {notice && <p role="status" className="mb-4 p-3 bg-amber-50 text-amber-900">{notice}</p>}
       <button onClick={() => navigate(`/drawing/${id}`)} className="flex items-center gap-2 text-slate-500 hover:text-slate-800 mb-6 transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back to Drawing
@@ -167,18 +173,18 @@ const Verification: React.FC = () => {
 
             <div className="p-5 flex-1">
               <div className="mb-4">
-                <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Confidence</div>
+                <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Rule match score</div>
                 <ConfidenceBadge confidence={el.confidence} />
               </div>
 
               <div>
                 <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Measurements</div>
                 <div className="grid grid-cols-2 gap-y-2 text-sm">
-                  {Object.entries(el.measurements || {}).map(([k, v]) => (
+                  {Object.entries(el.measurements || {}).filter(([k]) => k !== 'value_unit').map(([k, v]) => (
                     <div key={k} className="flex flex-col">
                       <span className="text-slate-500 text-xs capitalize">{k}</span>
                       <span className="font-medium text-slate-900 font-mono">
-                        {typeof v === 'number' ? v.toFixed(3) : String(v)} {drawing?.unit}
+                        <Measurement name={k} value={v} sources={el.properties.measurement_sources} units={{value: el.measurements.value_unit}} />
                       </span>
                     </div>
                   ))}

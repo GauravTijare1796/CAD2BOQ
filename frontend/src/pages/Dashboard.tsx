@@ -272,7 +272,7 @@ const Dashboard: React.FC = () => {
           {[
             { step: '1', title: 'Upload DXF', desc: 'Upload your 2D CAD floor plan in DXF format.' },
             { step: '2', title: 'Detect Elements', desc: 'Our deterministic engine identifies walls, doors, and rooms.' },
-            { step: '3', title: 'Verify', desc: 'Review the detections with 100% mathematical confidence.' },
+            { step: '3', title: 'Verify', desc: 'Review rule matches, geometry and assumed measurements.' },
             { step: '4', title: 'Generate BOQ', desc: 'Export an accurate Bill of Quantities to Excel.' },
           ].map((item, i) => (
             <div key={i} className="bg-white/5 border border-white/10 rounded-lg p-4">

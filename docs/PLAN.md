@@ -27,9 +27,11 @@ Blocking setup issues before Step 3:
 
 Current status: setup resolved using Python 3.12.10 in backend/.venv312.
 The user performs all Git writes; the agent edits/tests the working tree only.
-Step 3 implementation and its measured acceptance evidence are in
-docs/reports/step3.md. Steps 4–9 remain unstarted. The original observations above
-are retained as history, not as the current environment status.
+Step 3 is merged/tagged step3-verification-gate (user-reported); its evidence
+remains in docs/reports/step3.md. Step 4 implementation and focused checks are
+complete on fix/units-detection. User final suite: 71 passed, 3 xfailed in 10.79s.
+Manual live/browser evidence remains outstanding; see docs/reports/step4.md. Steps 5-9 remain unstarted. The original
+observations above are retained as history, not as the current environment status.
 
 ## Common execution and acceptance rules
 

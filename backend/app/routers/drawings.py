@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from app.database import get_db
 from app.config import settings
 from app.models.models import Drawing, Element, QuantityCalculation, DrawingStatus
-from app.schemas.schemas import DrawingOut, DrawingListOut, ElementOut, ElementListOut, MessageOut, DrawingUpdate
+from app.schemas.schemas import DrawingOut, DrawingListOut, ElementOut, ElementListOut, MessageOut, DrawingUpdate, UnitSelection
 
 from app.services.cad_engine.parser import DXFParser
 from app.services.cad_engine.detector import ElementDetector
@@ -124,13 +124,16 @@ def process_drawing(id: int, db: Session = Depends(get_db)):
             db.commit()
             return drawing
             
-        drawing.unit = parse_result.unit
-        drawing.unit_confident = parse_result.unit_confident
+        drawing.unit = drawing.unit_override or parse_result.unit
+        drawing.unit_confident = bool(drawing.unit_override) or parse_result.unit_confident
         
         # 2. Detect elements
         detector = ElementDetector()
         detected_elements = detector.detect_all(parse_result.entities, unit=drawing.unit)
         
+        # Old BOQ references are invalid after redetection.
+        for previous in list(drawing.boq_items):
+            db.delete(previous)
         # Clear old elements
         for previous in list(drawing.elements):
             db.delete(previous)
@@ -228,3 +231,15 @@ def get_drawing_elements(id: int, db: Session = Depends(get_db)):
         "pending": sum(1 for e in elements if e.verification_status == "pending"),
         "rejected": sum(1 for e in elements if e.verification_status == "rejected"),
     }
+
+@router.post("/{id}/unit")
+def select_unit(id: int, data: UnitSelection, db: Session = Depends(get_db)):
+    drawing = db.get(Drawing, id)
+    if drawing is None:
+        raise HTTPException(status_code=404, detail="Drawing not found")
+    drawing.unit_override = data.unit
+    result = process_drawing(id, db)
+    if result.status != DrawingStatus.PROCESSED.value:
+        raise HTTPException(status_code=422, detail=result.error_message or "Unit reprocessing failed")
+    return {"drawing": DrawingOut.model_validate(result),
+            "warning": "Units confirmed. Detection rerun; previous reviews and measurement edits reset to pending. Review all elements again."}

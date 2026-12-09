@@ -83,6 +83,6 @@ class QuantityCalculator:
                 formula_expression="dimension_value",
                 inputs={'value': value},
                 quantity=float(value),
-                unit="mm"
+                unit=m.get("value_unit", "drawing units")
             )
         return None

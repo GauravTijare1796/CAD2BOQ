@@ -1,9 +1,11 @@
+from typing import Literal
 from pydantic import BaseModel, ConfigDict
 from typing import Optional, List, Any, Dict
 from datetime import datetime
 
 # Drawing schemas
 class DrawingOut(BaseModel):
+    unit_source: str = "assumed (default)"
     model_config = ConfigDict(from_attributes=True)
     id: int
     name: str
@@ -82,6 +84,7 @@ class QuantityCalcOut(BaseModel):
     unit: str
 
 class TraceabilityItem(BaseModel):
+    properties: Dict[str, Any] = {}
     element_id: str
     element_type: str
     source_entity_id: Optional[str] = None
@@ -146,3 +149,6 @@ class DrawingUpdate(BaseModel):
 class MessageOut(BaseModel):
     message: str
     detail: Optional[str] = None
+
+class UnitSelection(BaseModel):
+    unit: Literal['mm', 'cm', 'm', 'ft']

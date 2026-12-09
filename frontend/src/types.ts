@@ -6,6 +6,7 @@ export interface Drawing {
   file_size: number;
   unit: string;
   unit_confident: boolean;
+  unit_source: string;
   total_elements: number;
   verified_elements: number;
   boq_stale: boolean;
@@ -67,6 +68,7 @@ export interface BOQResponse {
 }
 
 export interface TraceabilityItem {
+  properties: Record<string, any>;
   element_id: string;
   element_type: string;
   source_entity_id: string | null;

@@ -52,6 +52,13 @@ def edit_element(db, element, update):
     element.type = new_type
     if update.layer is not None:
         element.layer = update.layer
+    properties = dict(element.properties)
+    sources = dict(properties.get('measurement_sources', {}))
+    for key, value in (update.measurements or {}).items():
+        if value != element.measurements.get(key):
+            sources[key] = 'user-entered'
+    properties['measurement_sources'] = sources
+    element.properties_json = json.dumps(properties)
     element.measurements_json = json.dumps(measurements)
     if calc:
         if element.quantity_calc is None:

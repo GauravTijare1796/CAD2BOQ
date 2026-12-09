@@ -100,6 +100,7 @@ def get_traceability(id: int, db: Session = Depends(get_db)):
             detection_method=elem.detection_method,
             confidence=elem.confidence,
             measurements=elem.measurements,
+            properties=elem.properties,
             verification_status=elem.verification_status,
             formula=qcalc.formula if qcalc else None,
             formula_expression=qcalc.formula_expression if qcalc else None,
