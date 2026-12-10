@@ -46,3 +46,44 @@ change measurements, quantities, review status or boq_stale. Reprocessing resets
 zoom/pan for new bounds while retaining the display toggles. The legacy upgrade
 check now also verifies this column is added without changing old rows. Tests
 use disposable DBs only; restart the isolated smoke backend for manual review.
+
+## Step 7 rules, costs and versions
+
+The helper adds nullable `boq_config_json TEXT` and `current_boq_version_id INTEGER`
+to drawings, plus nullable `category VARCHAR(80)`, `rule_id INTEGER REFERENCES
+boq_rules(id)` and `trace_json TEXT` to boq_items. It adds `calc_status VARCHAR(40)
+NOT NULL DEFAULT 'calculated'` so existing rows remain readable. Rate and amount
+already existed in Step 6 and are retained unchanged, including NULL values.
+Legacy rows receive NULL configuration/version/category/rule/trace fields. No
+historical snapshot, category, rate or quantity is invented or recalculated.
+
+Missing `boq_templates`, `boq_rules` and `boq_versions` tables are created using
+their SQLAlchemy table definitions, preserving model nullability, foreign keys
+and indexes (including `ix_boq_versions_drawing_id`). Existing tables are not
+dropped or rebuilt. This path supports a Step 6 database, plus repeated calls;
+it is not a general repair tool for arbitrary incompatible partial schemas.
+`current_boq_version_id` remains a nullable integer, matching the current model.
+
+Tests load frozen Step 6 SQL from commit `8abc176` into a disposable SQLite file.
+They exercise both the helper directly and the startup order (`create_all`, then
+upgrade), compare all old column values across all six legacy tables, check
+current column names/nullability/indexes and foreign-key integrity, persist and
+reopen new templates/rules/versions, and compare schema/data after a second call.
+The frozen fixture is independent of current model metadata; the test must not
+generate a fresh schema from the code being tested. The hand calculation retained
+in the fixture is 4 × 3 × 0.23 = 2.76 m3, at rate 100 = amount 276.
+
+Only disposable databases were upgraded during this validation. No cad2boq.db
+access or application startup was performed. User-supplied post-change full-suite
+result: `129 passed, 1 warning in 47.19s`; see `reports/step7.md` for evidence.
+
+### Step 7 completion: snapshot guard
+
+The helper installs the idempotent `boq_versions_no_update` BEFORE UPDATE trigger.
+Fresh SQLite table creation also installs it through an after_create DDL event.
+Existing version rows are retained unchanged. The trigger blocks ordinary and
+bulk SQL updates; the ORM before_update guard remains. Drawing deletion removes
+versions through the ORM cascade, preventing exposure if SQLite reuses its ID.
+No DELETE trigger, new columns or destructive rebuilds are required for this guard.
+Disposable upgrade/idempotence and bulk-update tests pass. User post-completion
+full-suite evidence: `216 passed, 1 warning in 35.64s` under Python 3.12.10.

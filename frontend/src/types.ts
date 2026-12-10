@@ -105,3 +105,53 @@ export interface ViewerPreferences {
   panX: number;
   panY: number;
 }
+
+export interface CostRule {
+  id?: number;
+  key: string;
+  element_type: 'wall' | 'room' | 'door' | 'window';
+  description: string;
+  formula: string;
+  unit: 'm' | 'm2' | 'm3' | 'nos';
+  category: string;
+  rate: string;
+}
+export interface CostTemplate {
+  id?: number;
+  name: string;
+  source: string;
+  source_date: string;
+  rules: CostRule[];
+}
+export interface ManualCostItem {
+  description: string;
+  category: string;
+  unit: 'm' | 'm2' | 'm3' | 'nos' | 'item';
+  quantity: string;
+  rate: string;
+}
+export interface CostConfig {
+  template_id: number | null;
+  opening_map: Record<string, string>;
+  rates: Record<string, string>;
+  manual_items: ManualCostItem[];
+  contingency_percent: string;
+  selected_version_id?: number | null;
+  compare_version_id?: number | null;
+}
+export interface VersionHeader { id: number; drawing_id: number; created_by: string; created_at: string }
+export interface StoredCostRow {
+  key: string; sr_no: number; description: string; category: string; unit: string;
+  quantity: string; rate: string; amount: string; element_type: string;
+  formula: string; calc_status: string; traces: Record<string, unknown>[];
+  source_element_ids: string[];
+}
+export interface CostSnapshot {
+  drawing_name: string; rate_label: string; template: CostTemplate;
+  items: StoredCostRow[];
+  summary: { categories: Record<string, string>; subtotal: string; contingency_percent: string;
+    contingency: string; grand_total: string };
+}
+export interface VersionDiff {
+  key: string; status: string; changes: Record<string, {before: unknown; after: unknown}>;
+}

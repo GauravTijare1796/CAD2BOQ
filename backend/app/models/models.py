@@ -42,6 +42,8 @@ class Drawing(Base):
     unit_confident = Column(Boolean, default=False)
     unit_override = Column(String(20), nullable=True)
     viewer_preferences_json = Column(Text, nullable=True)
+    boq_config_json = Column(Text, nullable=True)
+    current_boq_version_id = Column(Integer, nullable=True)
     total_elements = Column(Integer, default=0)
     verified_elements = Column(Integer, default=0)
     boq_stale = Column(Boolean, nullable=False, default=True, server_default="1")
@@ -50,6 +52,7 @@ class Drawing(Base):
     error_message = Column(Text, nullable=True)
     elements = relationship("Element", back_populates="drawing", cascade="all, delete-orphan")
     boq_items = relationship("BOQItem", back_populates="drawing", cascade="all, delete-orphan")
+    boq_versions = relationship("BOQVersion", cascade="all, delete-orphan")
 
     @property
     def viewer_preferences(self):
@@ -119,6 +122,10 @@ class BOQItem(Base):
     source_element_ids = Column(Text, nullable=True)  # JSON array of element IDs
     rate = Column(Float, nullable=True)  # placeholder for future
     amount = Column(Float, nullable=True)  # placeholder for future
+    category = Column(String(80), nullable=True)
+    rule_id = Column(Integer, ForeignKey('boq_rules.id'), nullable=True)
+    calc_status = Column(String(40), nullable=False, default='calculated', server_default='calculated')
+    trace_json = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utcnow)
     drawing = relationship("Drawing", back_populates="boq_items")
 
@@ -131,3 +138,48 @@ class AuditLog(Base):
     details_json = Column(Text, nullable=True)
     user = Column(String(100), default="demo_user")
     timestamp = Column(DateTime, default=utcnow)
+
+
+class BOQTemplate(Base):
+    __tablename__ = 'boq_templates'
+    id = Column(Integer, primary_key=True)
+    owner_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    name = Column(String(120), nullable=False)
+    source = Column(String(255), nullable=False)
+    source_date = Column(String(10), nullable=False)
+    rules = relationship('BOQRule', cascade='all, delete-orphan', order_by='BOQRule.id')
+
+
+class BOQRule(Base):
+    __tablename__ = 'boq_rules'
+    id = Column(Integer, primary_key=True)
+    template_id = Column(Integer, ForeignKey('boq_templates.id'), nullable=False)
+    key = Column(String(40), nullable=False)
+    element_type = Column(String(20), nullable=False)
+    description = Column(String(512), nullable=False)
+    formula = Column(String(255), nullable=False)
+    unit = Column(String(20), nullable=False)
+    category = Column(String(80), nullable=False)
+    rate = Column(String(40), nullable=False)
+
+
+class BOQVersion(Base):
+    __tablename__ = 'boq_versions'
+    id = Column(Integer, primary_key=True)
+    drawing_id = Column(Integer, ForeignKey('drawings.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_by = Column(String(64), nullable=False)
+    created_at = Column(DateTime, default=utcnow)
+    snapshot_json = Column(Text, nullable=False)
+
+
+from sqlalchemy import event
+from sqlalchemy import DDL
+from app.models.snapshot_guard import IMMUTABLE_VERSION_SQL
+
+event.listen(BOQVersion.__table__, 'after_create',
+             DDL(IMMUTABLE_VERSION_SQL).execute_if(dialect='sqlite'))
+
+
+@event.listens_for(BOQVersion, 'before_update')
+def prevent_snapshot_update(mapper, connection, target):
+    raise ValueError('BOQVersion snapshots are immutable')

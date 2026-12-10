@@ -9,8 +9,9 @@ from app.database import get_db
 from app.models.models import Drawing, Element, BOQItem, VerificationStatus
 from app.schemas.schemas import BOQOut, BOQItemOut, TraceabilityOut, TraceabilityItem
 from app.services.boq_engine.rules import BOQGenerator
-from app.services.boq_engine.exporter import ExcelExporter
 from app.services.boq_engine.workflow import review_conflict, accepted_elements
+from app.services.boq_engine.versions import generate_version, snapshot_legacy, export_version
+from app.models.models import BOQVersion
 
 router = APIRouter(prefix="/drawings", tags=["boq"])
 
@@ -73,7 +74,17 @@ def generate_boq(id: int, db: Session = Depends(get_db), user: User = Depends(ge
     conflict = review_conflict(drawing)
     if conflict:
         return JSONResponse(status_code=409, content=conflict)
-    BOQGenerator().generate(id, drawing.elements, db)
+    config = json.loads(drawing.boq_config_json) if drawing.boq_config_json else {}
+    if config.get('template_id'):
+        try:
+            generate_version(db, drawing, user, config)
+        except ValueError as error:
+            db.rollback()
+            raise HTTPException(status_code=409, detail=str(error)) from error
+    else:
+        items = BOQGenerator().generate(id, drawing.elements, db, commit=False)
+        snapshot_legacy(db, drawing, items, accepted_elements(drawing), user.username)
+        db.commit()
     return get_boq(id, db, user)
 
 
@@ -131,15 +142,15 @@ def export_excel(id: int, db: Session = Depends(get_db), user: User = Depends(ge
     conflict = review_conflict(drawing, export=True)
     if conflict:
         return JSONResponse(status_code=409, content=conflict)
-    boq_items = db.query(BOQItem).filter_by(drawing_id=id).order_by(BOQItem.sr_no).all()
-    
-    exporter = ExcelExporter()
-    output = exporter.export(drawing, boq_items, accepted_elements(drawing))
+    version = db.query(BOQVersion).filter_by(id=drawing.current_boq_version_id, drawing_id=id).first()
+    if version is None:
+        return JSONResponse(status_code=409, content={'detail':'Generate a stored BOQ version before export'})
+    output = export_version(version)
     
     return StreamingResponse(
         output,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={
-            "Content-Disposition": f"attachment; filename=BOQ_{drawing.filename}.xlsx"
+            "Content-Disposition": f"attachment; filename=BOQ_{id}_version_{version.id}.xlsx"
         }
     )

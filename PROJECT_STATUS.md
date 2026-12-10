@@ -10,7 +10,7 @@ Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 | 4 | Units, detection, viewer: D07 D08 D10 D11 + F1-F5 | MERGED (tag step4-units-detection; report limits retained) | 71 passed, 3 xfailed (user terminal) |
 | 5 | Auth, CORS, demo reset: D13 D14 D15 | MERGED (user: tag step5-auth-safety) | 103 passed, zero xfails (user terminal; viewer follow-up included) |
 | 6 | Benchmark + evaluation script | READY FOR REVIEW; synthetic gate met, real-data gate unmet | 113 passed, 1 warning in 29.21s (user terminal) |
-| 7 | Rules engine, rate table, cost, BOQ versions | TODO | |
+| 7 | Rules engine, rate table, cost, BOQ versions | READY FOR MERGE; user browser confirmation received | 216 passed, 1 warning in 35.64s (user terminal); 5 Node checks/build green |
 | 8 | Validation report, layer-mapping UI, geometry cleanup | TODO | |
 | 9 | PDF export, PostgreSQL, Docker | TODO | |
 | 10 | Optional: DWG (ODA), LightGBM layer classifier, image spike | TODO | |
@@ -213,3 +213,182 @@ READY FOR REVIEW: Step 5.
 - READY FOR REVIEW: Step 6. Step 7 not started. Do not stage preexisting tracked
   Python 3.14 bytecode. Suggested commit:
   Step 6: add reproducible geometry benchmark and evaluation
+
+### Working-tree check - 2026-12-10
+
+- Read-only review found partial Step 7 work: models.py plus new costing schemas,
+  formula/version/opening services and test_rules_cost.py. Step 7 is INCOMPLETE.
+- Command (backend): `.\.venv312\Scripts\python.exe -m pytest tests/test_rules_cost.py -q`
+  returned `1 failed, 13 passed, 1 warning in 0.67s`. Failure:
+  `ModuleNotFoundError: No module named 'app.routers.costing'`.
+- Full command `.\.venv312\Scripts\python.exe -m pytest` collected 127 items,
+  then stalled at tests/test_auth_http.py in the previously documented sandbox
+  condition; interrupted. No complete full-suite result obtained.
+- New model columns lack corresponding existing-SQLite upgrades. simpleeval is
+  installed locally (formula guards passed) but absent from requirements.txt.
+- Step 7 acceptance criteria NOT MET. No implementation fixes, Git writes,
+  frontend changes, server starts or production database operations in this check.
+
+## Step 7 slice 1 checkpoint — 2026-12-10
+
+- Resumed on feat/rules-cost (read-only verification); Git writes remain user-managed.
+- Existing requirements.txt pin simpleeval==1.0.3 matches installed version under
+  Python 3.12.10. Corrected dependency reason: application AST restrictions and
+  dimension checks precede evaluation; simpleeval alone is not a security boundary.
+- Narrow command (backend): `.\.venv312\Scripts\python.exe -m pytest tests/test_rules_cost.py -q`
+  returned `14 passed, 1 warning in 0.35s`. Earlier missing-router failure did not
+  reproduce; endpoint completeness is not established by this dependency slice.
+- Fresh explicit-path Python 3.12 venv creation succeeded (exit 0). Its pip install
+  of requirements.txt failed: `No matching distribution found for fastapi` (exit 1).
+  Fresh-install reproducibility remains unverified. Exact commands and real output,
+  including unsuccessful initial venv attempts, are in docs/reports/step7.md.
+- User subsequently supplied full-suite evidence (backend):
+  `.\.venv312\Scripts\python.exe -m pytest` returned
+  `127 passed, 1 warning in 36.68s` under Python 3.12.10; zero failures/xfails.
+  Existing Starlette TestClient/httpx warning remains. Not rerun in the sandbox.
+- Slice 1 pin/reason criteria met; fresh-install proof outstanding. Remaining Step 7
+  criteria unassessed. Stop before slice 2. No schema/router/frontend changes,
+  Git writes, application server starts or production database access in this slice.
+- Changed: docs/DEPENDENCIES.md, docs/reports/step7.md, PROJECT_STATUS.md.
+  requirements.txt already had the correct pin. Exclude preexisting bytecode changes.
+- Suggested commit: `Step 7: document pinned formula evaluator dependency`.
+
+## Step 7 slice 2 checkpoint
+
+- Branch feat/rules-cost confirmed read-only; slice 1 commit 3f2c5ac observed.
+- Tests first against frozen Step 6 commit 8abc176 schema: 2 failed, 1 warning in
+  2.08s (new-table nullability mismatch; missing boq_items.category).
+- Fixed missing category migration; new tables now use model table definitions
+  and idempotent index creation. Existing Step 7 column additions retained.
+- Final backend command:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_step7_schema_upgrade.py tests/test_rules_cost.py tests/test_auth_unit.py tests/test_viewer_preferences.py -q`
+  returned `27 passed, 1 warning in 3.75s`. Existing Starlette warning retained.
+- Both direct and startup-order upgrades preserve every legacy column value,
+  expose all current model columns/nullability/indexes, allow new-table writes
+  and reads, and preserve schema/data on repeat. Disposable SQLite files only.
+- Slice 2 focused and full-suite acceptance met. User supplied post-change command
+  (backend): `.\.venv312\Scripts\python.exe -m pytest`, with output
+  `129 passed, 1 warning in 47.19s` under Python 3.12.10; zero failures/xfails.
+  Existing Starlette warning retained. Full suite not rerun in the sandbox.
+  Fresh-venv installation and other Step 7 gates remain outstanding.
+- Changed: backend/app/schema_upgrade.py, backend/tests/test_step7_schema_upgrade.py,
+  backend/tests/fixtures/step6_schema.sql, docs/SQLITE_UPGRADE.md,
+  docs/reports/step7.md, PROJECT_STATUS.md. No Git writes, production DB access,
+  application startup, calculation/detection changes or frontend work.
+- Suggested commit: `Step 7: preserve legacy SQLite data during rules schema upgrade`.
+- STOPPED before slice 3. Router/registration already exist in baseline; next slice
+  should assess real endpoint persistence and coverage rather than recreate them.
+
+## Step 7 slice 3 checkpoint
+
+- feat/rules-cost confirmed read-only; slice 2 commit aa4d595 observed. Router and
+  main.py registration already existed. No Git writes or registration rewrite.
+- Tests first found default templates disappeared after request session close:
+  `1 failed, 11 passed, 1 warning in 1.26s`. Fixed missing commit after seed-on-list.
+- Final backend synchronous command:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_router.py tests/test_rules_cost.py tests/test_step7_schema_upgrade.py tests/test_auth_unit.py -q`
+  returned `33 passed, 1 warning in 2.02s`. Real disposable SQLite sessions verify
+  templates/config/versions/list/read/diff persistence, owner isolation and route
+  registration/auth. No calculation/detection changes, stubs or mocks.
+- HTTP command collected only: `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py --collect-only -q`
+  returned `2 tests collected in 0.03s`. User subsequently ran from backend:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py -q`
+  => `2 passed, 1 warning in 0.69s`; `.\.venv312\Scripts\python.exe -m pytest`
+  => `143 passed, 1 warning in 29.02s` (143 collected, Python 3.12.10).
+  Zero failures/xfails; existing Starlette warning retained. User-run evidence,
+  not a sandbox execution. Supersedes the 129-pass baseline for this slice.
+- Slice 3 synchronous, HTTP and full-suite acceptance met; ready for user commit.
+  No application startup, production DB access, dependencies or frontend work.
+- Changed: backend/app/routers/costing.py, backend/tests/test_costing_router.py,
+  backend/tests/test_costing_http.py, docs/reports/step7.md, PROJECT_STATUS.md.
+- Suggested commit: `Step 7: persist seeded costing templates across requests`.
+- STOPPED before remaining Step 7 slices. Fresh-venv install and overall Step 7
+  gates remain outstanding; exact evidence/commands are in docs/reports/step7.md.
+
+## Step 7 slice 4 — formula safety checkpoint
+
+- Branch feat/rules-cost confirmed read-only; slice 3 commit 494c7b7 observed.
+  User 143-pass full suite is baseline, not evidence for this change.
+- Tests first: initial 7 failures included an incorrectly oversized complexity
+  test. Corrected it before implementation: 6 failed, 20 passed, 1 warning in
+  1.18s. Constant-zero division was accepted at creation and AST validation.
+- Fixed by folding numeric-only subtrees in the AST/dimension walk and rejecting
+  constant zero divisors. No dummy measurement evaluation; runtime variable
+  denominators still checked with actual inputs. Existing injection guards pass.
+- Backend final command:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_formula_safety.py tests/test_rules_cost.py tests/test_costing_router.py -q`
+  => `52 passed, 1 warning in 2.18s`. Disposable DB creation tests confirm 422 and
+  zero persisted templates/rules; runtime measurements and dimension guards pass.
+- HTTP collected only: `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py --collect-only -q`
+  => `8 tests collected in 0.03s`. User subsequently supplied full-suite command
+  (backend): `.\.venv312\Scripts\python.exe -m pytest` =>
+  `175 passed, 1 warning in 29.68s` (175 collected, Python 3.12.10).
+  All eight costing HTTP tests pass in that run; zero failures/xfails. No separate
+  narrow HTTP timing supplied. Existing Starlette warning retained. User-run
+  evidence, not a sandbox execution.
+- Focused, HTTP and full-suite slice 4 acceptance met; ready for commit. Changed:
+  backend/app/services/boq_engine/formulas.py, backend/tests/test_formula_safety.py,
+  backend/tests/test_costing_http.py, docs/reports/step7.md, PROJECT_STATUS.md.
+- Suggested commit: `Step 7: reject constant zero divisors in BOQ formulas`.
+- No Git writes, production DB access, application startup, dependencies,
+  frontend or opening/cost/version service changes. STOPPED before openings.
+  Overall Step 7/fresh-install/browser gates remain outstanding.
+
+## Step 7 combined completion checkpoint
+
+- User requested the rest of Step 7 in one pass, replacing stop-after-each-slice.
+  Stayed on feat/rules-cost; Git writes remain user-managed. No Step 8 work.
+- Remaining rules/rates/config validation, explicit opening guards, Decimal costs,
+  immutable snapshots/diff and selected-version Excel implemented. New BOQ UI
+  persists templates, rates, manual items, contingency and version selections.
+  SAMPLE RATES, source/date and assumptions are visible. UI displays stored
+  decimal values; it does not measure geometry or calculate quantities/totals.
+- Legacy generation now snapshots gross/uncosted results atomically. Current
+  export uses its stored version with existing stale/review gates; explicit
+  historical export remains available when current data is stale. Snapshot mode
+  is explicit, never chosen from a user template name.
+- Tests first found invalid saved inputs, duplicate/reserved keys, repeated-opening
+  counts, absent historical export, missing legacy snapshots, large Decimal total
+  failure, missing provenance diff, bulk-update bypass and delete/ID-reuse history
+  exposure. Each was demonstrated failing before its fix; evidence in step7.md.
+- SQLite no-update trigger installed for fresh and upgraded databases; ORM update
+  guard retained. Drawing deletion removes snapshots before ID reuse. Disposable
+  legacy upgrade remains idempotent. No production database opened.
+- Final backend command:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py tests/test_step7_schema_upgrade.py tests/test_rules_cost.py tests/test_formula_safety.py tests/test_costing_router.py tests/test_auth_unit.py tests/test_units_detection_unit.py tests/test_viewer_preferences.py -q --tb=short`
+  => `119 passed, 1 warning in 6.16s`. Existing Starlette warning retained.
+- HTTP collection: `12 tests collected in 0.05s`. Full collection only:
+  `.\.venv312\Scripts\python.exe -m pytest --collect-only -q | Select-Object -Last 3`
+  => `216 tests collected in 0.22s`. Neither is HTTP/full execution evidence.
+- Five frontend Node render checks PASS. `npm run build` exit 0, zero TypeScript
+  errors, 1642 modules, built in 4.33s. Exact commands/output and all 22 changed
+  source/test/doc paths: docs/reports/step7.md. Usage/limits and browser checklist:
+  docs/STEP7_RULES_COST.md. Plan and SQLite upgrade documentation updated.
+- User supplied post-completion backend command:
+  `.\.venv312\Scripts\python.exe -m pytest` =>
+  `216 passed, 1 warning in 35.64s` (216 collected, Python 3.12.10).
+  All 12 costing HTTP tests and legacy regression/gate tests pass; zero failures
+  or xfails. Existing Starlette warning retained. User-run evidence, not sandbox
+  execution; supersedes the 175-pass baseline. Automated Step 7 gates are green.
+- Live browser save/refresh/version/diff/download evidence remains PENDING.
+  Overall Step 7 is NOT marked DONE until browser acceptance. Fresh-venv install
+  proof also remains unverified from slice 1.
+- No dependencies added, Git writes, application server starts or production DB
+  access. Legacy detection/gross arithmetic unchanged; opening calculations are
+  deterministic quantity-engine logic. Straight-wall association limit retained.
+- Suggested commit after final green tests:
+  `Step 7: complete audited rules, costing and immutable BOQ workspace`.
+
+### Step 7 final confirmation
+
+- User replied "done" to browser save/refresh, two-version comparison/refresh and
+  older-version workbook matching checklist. User-reported confirmation only;
+  no agent-observed browser transcript or error-path evidence claimed.
+- Read-only Git: feat/rules-cost at source commit 1cf8dbd, message
+  `Step 7: complete audited rules, costing and immutable BOQ workspace`.
+  Before this documentation update only preexisting tracked bytecode was modified.
+- Step 7 ready for user merge/tag. Automated evidence: user 216 passed, 1 warning
+  in 35.64s; five Node checks and frontend build green. Fresh-venv installation
+  remains unverified, as documented. No Git writes or merge/tag claims by agent.
+- Updated confirmation docs: PROJECT_STATUS.md, docs/reports/step7.md, docs/PLAN.md.
+  Step 8 has not started; next branch feat/validation after user Git operations.
