@@ -11,7 +11,7 @@ Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 | 5 | Auth, CORS, demo reset: D13 D14 D15 | MERGED (user: tag step5-auth-safety) | 103 passed, zero xfails (user terminal; viewer follow-up included) |
 | 6 | Benchmark + evaluation script | READY FOR REVIEW; synthetic gate met, real-data gate unmet | 113 passed, 1 warning in 29.21s (user terminal) |
 | 7 | Rules engine, rate table, cost, BOQ versions | MERGED (read-only observation: user merge 1a53c77) | 216 passed, 1 warning in 35.64s (user terminal); 5 Node checks/build green |
-| 8 | Validation report, layer-mapping UI, geometry cleanup | IMPLEMENTED; browser acceptance pending | 237 passed, 1 warning in 33.67s (user); 6 Node checks/build green |
+| 8 | Validation report, layer-mapping UI, geometry cleanup | READY FOR MERGE; user browser confirmation received | 237 passed, 1 warning in 33.67s (user); 6 Node checks/build green |
 | 9 | PDF export, PostgreSQL, Docker | TODO | |
 | 10 | Optional: DWG (ODA), LightGBM layer classifier, image spike | TODO | |
 
@@ -438,11 +438,23 @@ READY FOR REVIEW: Step 5.
   => `237 passed, 1 warning in 33.67s` (237 collected). Zero failures/xfails;
   existing Starlette warning retained. User-run results, not sandbox execution.
 - Automated checks green. Live browser mapping save/reload/flags/review reset
-  evidence remains PENDING user checklist.
-  Step 8 is NOT marked DONE, merged or tagged. Geometry limitations are documented.
+  checklist subsequently confirmed by user ("done"). This is user-reported
+  confirmation, not agent-observed browser execution. No merge/tag claimed.
+  Geometry limitations remain documented.
 - Changed source/test/UI/benchmark/doc files, exact commands and acceptance matrix:
   docs/reports/step8.md. Usage/policy/browser checklist: docs/STEP8_VALIDATION.md.
   SQLite/plan documentation updated. No dependencies, production DB operations,
   application server starts or external downloads. Exclude preexisting bytecode.
 - Suggested commit after final green checks:
   `Step 8: add audited geometry cleanup, layer mappings and advisory validation`.
+
+### Step 8 final confirmation
+
+- User confirmed mapping save/reload, reprocessing review reset/BOQ stale state
+  and advisory recheck leaving quantities/reviews unchanged. Automated results
+  retained: 237 passed, one existing warning; six Node checks/build green.
+- Read-only Git: feat/validation at source commit a7e2b78. Ready for user merge/tag.
+  Updated final evidence in PROJECT_STATUS.md, docs/PLAN.md, docs/reports/step8.md;
+  docs/SQLITE_UPGRADE.md already contains the latest user suite evidence.
+- No Git writes by agent. No Step 9 work started. Raw benchmark limitations and
+  Real N=0 remain recorded; no universal accuracy or compliance claims.

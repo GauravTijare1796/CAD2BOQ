@@ -1,7 +1,8 @@
 # Step 8 — implementation and evidence
 
 Completed implementation pass 2026-12-11 (Asia/Kolkata). Final acceptance is still
-pending the browser checklist below. User-run TestClient/full-suite evidence is now green.
+ready for user merge/tag after the user confirmed the browser checklist below.
+User-run TestClient/full-suite evidence is green.
 
 ## Scope and boundaries
 
@@ -226,7 +227,7 @@ two regenerated CSVs. No Git writes by the agent.
 | Benchmark rerun/improvements/regressions | PASS: raw 15→10 mismatches, clean gate retained, zero execution errors/regressions; configured run separately labelled |
 | Frontend build and controls | PASS: six Node checks and zero-TypeScript-error build |
 | Post-change full pytest and real HTTP endpoints | PASS: user terminal, 6 HTTP passed in 1.61s; 237 full-suite passed in 33.67s |
-| Browser mapping reload, badges, reprocess and quantities | PENDING user checklist; no agent browser run |
+| Browser mapping reload, badges, reprocess and quantities | User confirmed the final mapping reload, reset/stale and advisory-purity checklist; no agent browser run |
 | Real-world performance | Not evaluated; Real N=0 |
 
 Run from backend and paste output:
@@ -304,3 +305,17 @@ PROJECT_STATUS.md
 Exclude preexisting tracked Python 3.14 bytecode and all database/runtime artifacts.
 Suggested commit after final green checks:
 `Step 8: add audited geometry cleanup, layer mappings and advisory validation`.
+
+## Final user confirmation
+
+User replied "done" to the final browser checklist: mapping save/reload,
+reprocessing review reset/BOQ stale state, and rechecking flags without changing
+quantities/reviews. This is user-reported confirmation, not an agent-observed
+browser transcript. More detailed browser/error-path evidence was not supplied.
+
+Read-only Git observation: feat/validation, source commit
+`a7e2b78 Step 8: add audited geometry cleanup, layer mappings and advisory validation`.
+Only the four confirmation/evidence docs and preexisting tracked bytecode were
+modified before this update. No Git writes by agent. Step 8 ready for user
+merge/tag; no merge or tag is claimed. Step 9 has not started. Existing limits
+(ten raw benchmark mismatches requiring interpretation, Real N=0) remain recorded.
