@@ -1,7 +1,7 @@
 # Step 8 — implementation and evidence
 
 Completed implementation pass 2026-12-11 (Asia/Kolkata). Final acceptance is still
-pending the user-run TestClient/full suite and browser checklist below.
+pending the browser checklist below. User-run TestClient/full-suite evidence is now green.
 
 ## Scope and boundaries
 
@@ -221,11 +221,11 @@ two regenerated CSVs. No Git writes by the agent.
 | Parallel thickness ambiguity and user policy | PASS: unique pair extraction and ambiguous candidates preserved |
 | Room text association without quantity change | PASS: metadata/source test, unchanged 16 m2 area |
 | Saved custom mapping and reset semantics | PASS synchronously with fresh sessions and known 16 m perimeter |
-| Persisted advisory flags never change quantities | PASS synchronously; final HTTP execution pending |
+| Persisted advisory flags never change quantities | PASS synchronously and in the user-run HTTP persistence/purity test |
 | SQLite legacy upgrade/idempotence | PASS: minimal legacy and full Step 6 disposable schema tests |
 | Benchmark rerun/improvements/regressions | PASS: raw 15→10 mismatches, clean gate retained, zero execution errors/regressions; configured run separately labelled |
 | Frontend build and controls | PASS: six Node checks and zero-TypeScript-error build |
-| Post-change full pytest and real HTTP endpoints | PENDING user terminal; 237 collected is not execution evidence |
+| Post-change full pytest and real HTTP endpoints | PASS: user terminal, 6 HTTP passed in 1.61s; 237 full-suite passed in 33.67s |
 | Browser mapping reload, badges, reprocess and quantities | PENDING user checklist; no agent browser run |
 | Real-world performance | Not evaluated; Real N=0 |
 
@@ -235,6 +235,20 @@ Run from backend and paste output:
 .\.venv312\Scripts\python.exe -m pytest tests/test_step8_http.py -q
 .\.venv312\Scripts\python.exe -m pytest
 ```
+
+User subsequently supplied both command outputs from backend under Python 3.12.10:
+
+```text
+.\.venv312\Scripts\python.exe -m pytest tests/test_step8_http.py -q
+6 passed, 1 warning in 1.61s
+.\.venv312\Scripts\python.exe -m pytest
+237 passed, 1 warning in 33.67s
+```
+
+237 collected; zero failures and zero xfails. All Step 8 geometry, persistence,
+advisory, upgrade and HTTP tests and all earlier regression guards passed. The
+warning is the existing Starlette TestClient/httpx deprecation. These are user-run
+results, not agent sandbox execution. No rerun needed without source changes.
 
 Browser checklist is in docs/STEP8_VALIDATION.md. Step 8 is implemented, not yet
 DONE/merged/tagged. Do not start Step 9 until remaining acceptance evidence is

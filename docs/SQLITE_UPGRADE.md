@@ -106,4 +106,5 @@ historical snapshots while resetting current element reviews and derived data.
 
 Disposable minimal legacy and full Step 6 schema tests cover added columns/table,
 retained rows and repeated upgrades. No cad2boq.db was opened or migrated by the
-agent. Full post-Step-8 HTTP/pytest evidence remains pending user execution.
+agent. User post-Step-8 results: 6 HTTP tests passed in 1.61s and full suite
+237 passed in 33.67s, each with the existing one Starlette warning (Python 3.12.10).

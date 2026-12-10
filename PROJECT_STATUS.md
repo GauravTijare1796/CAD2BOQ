@@ -11,7 +11,7 @@ Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 | 5 | Auth, CORS, demo reset: D13 D14 D15 | MERGED (user: tag step5-auth-safety) | 103 passed, zero xfails (user terminal; viewer follow-up included) |
 | 6 | Benchmark + evaluation script | READY FOR REVIEW; synthetic gate met, real-data gate unmet | 113 passed, 1 warning in 29.21s (user terminal) |
 | 7 | Rules engine, rate table, cost, BOQ versions | MERGED (read-only observation: user merge 1a53c77) | 216 passed, 1 warning in 35.64s (user terminal); 5 Node checks/build green |
-| 8 | Validation report, layer-mapping UI, geometry cleanup | IMPLEMENTED; full-suite/HTTP/browser evidence pending | 144 focused passed, 1 warning; 6 Node checks/build green |
+| 8 | Validation report, layer-mapping UI, geometry cleanup | IMPLEMENTED; browser acceptance pending | 237 passed, 1 warning in 33.67s (user); 6 Node checks/build green |
 | 9 | PDF export, PostgreSQL, Docker | TODO | |
 | 10 | Optional: DWG (ODA), LightGBM layer classifier, image spike | TODO | |
 
@@ -432,8 +432,13 @@ READY FOR REVIEW: Step 5.
   `.\.venv312\Scripts\python.exe benchmark/compare_step8.py` exit 0:
   raw regressions [], configured mismatches/errors 0/0. Configured experiment is
   explicitly separate from raw accuracy. Real-world performance not evaluated.
-- No known failing executed tests remain. Final full pytest/HTTP and live browser
-  mapping save/reload/flags/review reset evidence PENDING user terminal/checklist.
+- User supplied backend execution evidence under Python 3.12.10:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_step8_http.py -q`
+  => `6 passed, 1 warning in 1.61s`; `.\.venv312\Scripts\python.exe -m pytest`
+  => `237 passed, 1 warning in 33.67s` (237 collected). Zero failures/xfails;
+  existing Starlette warning retained. User-run results, not sandbox execution.
+- Automated checks green. Live browser mapping save/reload/flags/review reset
+  evidence remains PENDING user checklist.
   Step 8 is NOT marked DONE, merged or tagged. Geometry limitations are documented.
 - Changed source/test/UI/benchmark/doc files, exact commands and acceptance matrix:
   docs/reports/step8.md. Usage/policy/browser checklist: docs/STEP8_VALIDATION.md.
