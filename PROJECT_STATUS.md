@@ -228,3 +228,27 @@ READY FOR REVIEW: Step 5.
   installed locally (formula guards passed) but absent from requirements.txt.
 - Step 7 acceptance criteria NOT MET. No implementation fixes, Git writes,
   frontend changes, server starts or production database operations in this check.
+
+## Step 7 slice 1 checkpoint — 2026-12-10
+
+- Resumed on feat/rules-cost (read-only verification); Git writes remain user-managed.
+- Existing requirements.txt pin simpleeval==1.0.3 matches installed version under
+  Python 3.12.10. Corrected dependency reason: application AST restrictions and
+  dimension checks precede evaluation; simpleeval alone is not a security boundary.
+- Narrow command (backend): `.\.venv312\Scripts\python.exe -m pytest tests/test_rules_cost.py -q`
+  returned `14 passed, 1 warning in 0.35s`. Earlier missing-router failure did not
+  reproduce; endpoint completeness is not established by this dependency slice.
+- Fresh explicit-path Python 3.12 venv creation succeeded (exit 0). Its pip install
+  of requirements.txt failed: `No matching distribution found for fastapi` (exit 1).
+  Fresh-install reproducibility remains unverified. Exact commands and real output,
+  including unsuccessful initial venv attempts, are in docs/reports/step7.md.
+- User subsequently supplied full-suite evidence (backend):
+  `.\.venv312\Scripts\python.exe -m pytest` returned
+  `127 passed, 1 warning in 36.68s` under Python 3.12.10; zero failures/xfails.
+  Existing Starlette TestClient/httpx warning remains. Not rerun in the sandbox.
+- Slice 1 pin/reason criteria met; fresh-install proof outstanding. Remaining Step 7
+  criteria unassessed. Stop before slice 2. No schema/router/frontend changes,
+  Git writes, application server starts or production database access in this slice.
+- Changed: docs/DEPENDENCIES.md, docs/reports/step7.md, PROJECT_STATUS.md.
+  requirements.txt already had the correct pin. Exclude preexisting bytecode changes.
+- Suggested commit: `Step 7: document pinned formula evaluator dependency`.

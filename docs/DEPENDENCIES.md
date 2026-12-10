@@ -29,7 +29,12 @@ Installed by the user in backend/.venv312; declared in backend/requirements.txt.
 
 | Package | Installed version | Reason |
 | --- | --- | --- |
-| simpleeval | 1.0.3 | Safe arithmetic expression evaluation for user-defined BOQ formulas; prevents code injection in formula engine |
+| simpleeval | 1.0.3 | Evaluates configurable BOQ arithmetic after the application's AST allow-list and dimension checks; the package alone is not a security boundary |
+
+Step 7 slice 1 (2026-12-10): installed version and existing requirement pin both
+verified as `1.0.3`. Fresh Python 3.12 venv creation succeeded, but requirements
+installation failed at fastapi (`No matching distribution found for fastapi`).
+Fresh-install reproducibility remains unverified; see `reports/step7.md`.
 
 ## Step 5 additions
 
