@@ -1,24 +1,28 @@
-# Dataset facts and examiner answers (say only what is true)
+# Dataset facts and examiner answers
 
-## Honest facts
-- The current product reads **DXF** files. It trains **no model**, so it has no training dataset. It needs an **evaluation benchmark**.
-- CubiCasa5K, RPLAN, Structured3D, Roboflow floor plans = IMAGE datasets. FloorPlanCAD = SVG/PNG, non-commercial annotations. None is a DXF, so none feeds this pipeline directly.
-- No Kaggle DXF dataset with BOQ ground truth was found, so ground truth is produced by us. Verify each licence and format when you download.
-
-## Our benchmark (built in Step 6)
-| Part | What | Manual work |
-|------|------|-------------|
-| Synthetic plans | 40 generated DXFs with ground truth derived from generator parameters | write generator, review formulas |
-| Real DXFs | 15-25 plans from civil dept / permission-given sources / free CAD libraries (check licence) | collect, label by eye, measure wall length |
-| Manifest | source, licence, units, split, checksum per drawing | fill in |
-Report per element type: precision, recall, F1; and quantity error. Report before and after human correction separately. Keep variants of one plan in the same split.
-
-## Likely questions
-- Where is your dataset from? -> "Synthetic plans we generate with a script, with ground truth computed from the generator parameters, plus N real DXFs from <sources>, each with a manifest row recording source and permission."
-- Why not Kaggle? -> "Public floor-plan datasets are images, not DXF, and have no BOQ ground truth. We would need an image pipeline, which is outside the finished scope (future work)."
-- Does it work on real drawings? -> show benchmark/report.md (real split) incl. failure cases.
-- How accurate? -> per-class P/R/F1 and quantity error, never one blended number.
-- Is it AI? -> "Detection is rule-based on layers and geometry; ML is optional and only classifies. Quantities always come from geometry and formulas, so every number is traceable."
-- What if it misses something? -> verification: edit, add, reject, with an audit log.
-- Are costs current? -> rates are editable; sample rates are labelled with source and date.
-- Do not claim: YOLO, OCR, CubiCasa training, DWG or PDF input unless that step is actually finished and measured.
+- The product reads DXF. Detection is rule-based; no model is trained. Quantities
+  come from geometry and formulas, followed by human review.
+- Step 6 generated 40 synthetic DXFs from five base layouts with eight variants
+  each. Seed 1729, provenance, source-group splits, checksums and independent
+  physical truth are in backend/benchmark. Variants stay in the same split.
+- No external dataset search or licence verification was performed in Step 6.
+  Do not claim that all public datasets are images or no suitable DXF dataset
+  exists. Inspect specific sources and licences before using them.
+- Real N=0. Real-world performance is not evaluated. Target: 15-25 permissioned
+  real drawings with independent annotations; see benchmark/real/README.md.
+- Before correction, all 20 clean synthetic cases meet the 0.0001 m3/m2 quantity
+  tolerance with exact counts. Five unitless variants remain provisional.
+  Fifteen messy variants fail: unmapped layers and duplicate/double-line walls.
+- Across all 40 synthetic drawings: wall P/R/F1 = 0.666667/0.75/0.705882;
+  door, window and room each = 1/0.875/0.933333. These are per-class geometry
+  matches, not blended accuracy or real-world accuracy.
+- Show backend/benchmark/report.md and individual errors when asked about
+  accuracy. No after-correction run was performed. Results describe this small
+  parameter family only, not 40 independent layouts.
+- Verification supports editing/rejecting with audit history. Manual addition,
+  configurable rates and cost/version workflows belong to later steps; do not
+  claim them complete here.
+- Synthetic wall height 3.0 m and thickness 0.23 m are assumptions. Product
+  scores mean Rule match score, not learned confidence.
+- Do not claim YOLO, OCR, trained classifiers, DWG/PDF input or real-data accuracy
+  unless separately implemented and measured.
