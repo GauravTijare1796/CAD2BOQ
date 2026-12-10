@@ -1,3 +1,6 @@
+from app.services.auth import get_current_user
+from app.services.access import owned_drawing
+from app.models.models import User
 import os
 import json
 import uuid
@@ -10,7 +13,7 @@ from datetime import datetime, timezone
 from app.database import get_db
 from app.config import settings
 from app.models.models import Drawing, Element, QuantityCalculation, DrawingStatus
-from app.schemas.schemas import DrawingOut, DrawingListOut, ElementOut, ElementListOut, MessageOut, DrawingUpdate, UnitSelection
+from app.schemas.schemas import DrawingOut, DrawingListOut, ElementOut, ElementListOut, MessageOut, DrawingUpdate, UnitSelection, ViewerPreferences
 
 from app.services.cad_engine.parser import DXFParser
 from app.services.cad_engine.detector import ElementDetector
@@ -30,6 +33,7 @@ async def upload_drawing(
     file: UploadFile = File(...),
     name: Optional[str] = Form(None),
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     # Client-supplied text is used ONLY for display. Strip any directory part ("../x.dxf", "C:\\x.dxf").
     original_name = (file.filename or "").replace("\\", "/").split("/")[-1].strip()
@@ -81,6 +85,7 @@ async def upload_drawing(
         raise HTTPException(status_code=422, detail=f"Invalid or corrupt DXF file: {e}")
 
     drawing = Drawing(
+        owner_id=user.id,
         name=_clean_display_name(name, original_name[:-4]),
         filename=original_name,
         filepath=filepath,
@@ -93,25 +98,26 @@ async def upload_drawing(
     return drawing
 
 @router.get("", response_model=DrawingListOut)
-def list_drawings(db: Session = Depends(get_db)):
-    drawings = db.query(Drawing).all()
+def list_drawings(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawings = db.query(Drawing).filter(Drawing.owner_id == user.id).all()
     return {"drawings": drawings, "total": len(drawings)}
 
 @router.get("/{id}", response_model=DrawingOut)
-def get_drawing(id: int, db: Session = Depends(get_db)):
-    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+def get_drawing(id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
     if not drawing:
         raise HTTPException(status_code=404, detail="Drawing not found")
     return drawing
 
 @router.post("/{id}/process", response_model=DrawingOut)
-def process_drawing(id: int, db: Session = Depends(get_db)):
-    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+def process_drawing(id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
     if not drawing:
         raise HTTPException(status_code=404, detail="Drawing not found")
         
     drawing.status = DrawingStatus.PROCESSING.value
     drawing.boq_stale = True
+    drawing.viewer_preferences_json = json.dumps({**drawing.viewer_preferences, 'zoom': 1, 'panX': 0, 'panY': 0})
     db.commit()
     
     try:
@@ -192,8 +198,8 @@ def process_drawing(id: int, db: Session = Depends(get_db)):
         return drawing
 
 @router.patch("/{id}", response_model=DrawingOut)
-def rename_drawing(id: int, data: DrawingUpdate, db: Session = Depends(get_db)):
-    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+def rename_drawing(id: int, data: DrawingUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
     if not drawing:
         raise HTTPException(status_code=404, detail="Drawing not found")
     if data.name.strip():
@@ -203,8 +209,8 @@ def rename_drawing(id: int, data: DrawingUpdate, db: Session = Depends(get_db)):
     return drawing
 
 @router.delete("/{id}", response_model=MessageOut)
-def delete_drawing(id: int, db: Session = Depends(get_db)):
-    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+def delete_drawing(id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
     if not drawing:
         raise HTTPException(status_code=404, detail="Drawing not found")
     # Remove uploaded file if it exists
@@ -218,8 +224,8 @@ def delete_drawing(id: int, db: Session = Depends(get_db)):
     return {"message": f"Drawing '{drawing.name}' deleted successfully"}
 
 @router.get("/{id}/elements", response_model=ElementListOut)
-def get_drawing_elements(id: int, db: Session = Depends(get_db)):
-    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+def get_drawing_elements(id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
     if not drawing:
         raise HTTPException(status_code=404, detail="Drawing not found")
     
@@ -233,13 +239,22 @@ def get_drawing_elements(id: int, db: Session = Depends(get_db)):
     }
 
 @router.post("/{id}/unit")
-def select_unit(id: int, data: UnitSelection, db: Session = Depends(get_db)):
-    drawing = db.get(Drawing, id)
+def select_unit(id: int, data: UnitSelection, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
     if drawing is None:
         raise HTTPException(status_code=404, detail="Drawing not found")
     drawing.unit_override = data.unit
-    result = process_drawing(id, db)
+    result = process_drawing(id, db, user)
     if result.status != DrawingStatus.PROCESSED.value:
         raise HTTPException(status_code=422, detail=result.error_message or "Unit reprocessing failed")
     return {"drawing": DrawingOut.model_validate(result),
             "warning": "Units confirmed. Detection rerun; previous reviews and measurement edits reset to pending. Review all elements again."}
+
+
+@router.patch('/{id}/viewer-preferences', response_model=ViewerPreferences)
+def save_viewer_preferences(id: int, data: ViewerPreferences, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
+    preferences = data.model_dump()
+    drawing.viewer_preferences_json = json.dumps(preferences)
+    db.commit()
+    return preferences

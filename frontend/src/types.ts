@@ -5,6 +5,7 @@ export interface Drawing {
   status: string; // uploaded, processing, processed, error
   file_size: number;
   unit: string;
+  viewer_preferences?: Partial<ViewerPreferences>;
   unit_confident: boolean;
   unit_source: string;
   total_elements: number;
@@ -92,4 +93,15 @@ export interface TraceabilityResponse {
   drawing_name: string;
   items: TraceabilityItem[];
   total: number;
+}
+
+
+export interface ViewerPreferences {
+  theme: 'light' | 'dark';
+  labels: 'selected' | 'all' | 'none';
+  showGrid: boolean;
+  showCadText: boolean;
+  zoom: number;
+  panX: number;
+  panY: number;
 }

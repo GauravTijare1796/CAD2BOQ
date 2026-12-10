@@ -1,34 +1,43 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
-from app.database import get_db, Base, engine
+from app.database import get_db
+from app.models.models import User, Drawing, AuditLog
+from app.services.auth import get_current_user
 from scripts.seed_demo import seed_demo_project
-from app.schemas.schemas import MessageOut
 
-router = APIRouter(prefix="/demo", tags=["demo"])
+router = APIRouter(prefix='/demo', tags=['demo'])
 
-@router.post("/reset", response_model=MessageOut)
-def reset_demo(db: Session = Depends(get_db)):
-    Base.metadata.drop_all(bind=engine)
-    Base.metadata.create_all(bind=engine)
+
+def require_demo(user):
+    if not user.is_demo:
+        raise HTTPException(status_code=403, detail='Use Try demo to reset the shared demonstration')
+
+
+@router.post('/reset')
+def reset_demo(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    require_demo(user)
+    for drawing in db.query(Drawing).filter_by(owner_id=user.id, is_demo_sample=True).all():
+        db.query(AuditLog).filter_by(drawing_id=drawing.id).delete(synchronize_session=False)
+        db.delete(drawing)
+    db.flush()
     seed_demo_project(db)
-    return {"message": "Demo data reset successfully"}
+    return {'message': 'Shared demo sample reset. Private drawings are unchanged.'}
 
-@router.get("/sample-dxf")
-def get_sample_dxf():
+
+@router.get('/sample-dxf')
+def get_sample_dxf(user: User = Depends(get_current_user)):
     from app.config import settings
-    import os
-    sample_path = os.path.join(settings.SAMPLE_DXF_DIR, "sample_floor_plan.dxf")
-    if not os.path.exists(sample_path):
-        from scripts.generate_sample_dxf import generate
+    from pathlib import Path
+    from scripts.generate_sample_dxf import generate
+    path = Path(settings.SAMPLE_DXF_DIR) / 'sample_floor_plan.dxf'
+    if not path.exists():
         generate()
-    return {"path": sample_path}
+    return FileResponse(path, filename='sample_floor_plan.dxf', media_type='application/dxf')
 
-@router.post("/process-sample")
-def process_sample(db: Session = Depends(get_db)):
-    from app.routers.drawings import process_drawing
-    from app.models.models import Drawing
-    # Return the existing demo drawing
-    drawing = db.query(Drawing).filter(Drawing.filename == "sample_floor_plan.dxf").first()
-    if drawing:
-        return drawing
-    return {"error": "Sample drawing not found, please reset demo first"}
+
+@router.post('/process-sample')
+def process_sample(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    require_demo(user)
+    from app.schemas.schemas import DrawingOut
+    return DrawingOut.model_validate(seed_demo_project(db))

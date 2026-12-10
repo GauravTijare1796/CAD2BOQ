@@ -1,3 +1,4 @@
+import { useAuth } from '../AuthContext';
 import React from 'react';
 import { NavLink, useParams, useLocation } from 'react-router-dom';
 import { 
@@ -13,6 +14,7 @@ import {
 const Sidebar: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
+  const auth = useAuth();
 
   // Parse id from URL if useParams didn't catch it (due to nesting)
   const match = location.pathname.match(/\/drawing\/(\d+)/);
@@ -39,6 +41,10 @@ const Sidebar: React.FC = () => {
         </div>
       </div>
 
+      <div className="px-4 py-2 text-sm">
+        <p>Signed in: {auth.user?.username}</p>
+        <button className="underline" onClick={auth.logout}>Log out</button>
+      </div>
       <nav className="flex-1 py-4 flex flex-col gap-1 overflow-y-auto">
         <div className="px-4 pb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
           Main Menu

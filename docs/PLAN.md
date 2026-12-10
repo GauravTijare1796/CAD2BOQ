@@ -1,6 +1,6 @@
 # CAD2BOQ completion plan
 
-Prepared 2026-12-08. Scope: Steps 3–9 of CODEX_PROMPTS.md. Step 10 is excluded.
+Prepared 2026-12-08. Scope: Steps 3â€“9 of CODEX_PROMPTS.md. Step 10 is excluded.
 This is a plan, not a claim that any planned feature has shipped.
 
 ## Phase 0: original observations (historical)
@@ -27,11 +27,19 @@ Blocking setup issues before Step 3:
 
 Current status: setup resolved using Python 3.12.10 in backend/.venv312.
 The user performs all Git writes; the agent edits/tests the working tree only.
-Step 3 is merged/tagged step3-verification-gate (user-reported); its evidence
-remains in docs/reports/step3.md. Step 4 implementation and focused checks are
-complete on fix/units-detection. User final suite: 71 passed, 3 xfailed in 10.79s.
-Manual live/browser evidence remains outstanding; see docs/reports/step4.md. Steps 5-9 remain unstarted. The original
-observations above are retained as history, not as the current environment status.
+Step 3 and Step 4 are merged/tagged (step3-verification-gate and
+step4-units-detection); their evidence and browser limitations remain in their
+step reports. Step 5 is implemented on feat/auth-safety: 32 focused tests pass,
+user HTTP evidence proved strict XPASS for D13/D14/D15 before marker removal,
+and npm build passes. User final full suite including viewer controls: 103 passed, 1 warning in 22.13s,
+zero xfails (2026-12-10). User isolated HTTP smoke also passed; browser
+auth checks are user-confirmed; blank-viewer transform corrected with a failing
+then passing regression test. DB-backed viewer controls, quiet labels and dark mode are implemented;
+the user reports the restarted local viewer is working. Upload layout and visible
+rename/upload actions are now corrected with frontend guards/build passing; manual
+the user confirms the latest upload/rename flow works. Step 5 is ready for review;
+see docs/reports/step5.md. Steps 6-9 remain unstarted. The original observations
+above are retained as history, not as the current environment status.
 
 ## Common execution and acceptance rules
 
@@ -50,7 +58,7 @@ docs/reports/stepN.md with commands, actual output, and every unmet criterion.
 Update PROJECT_STATUS.md last. Merge/tag only after the applicable acceptance
 gates pass. Stop with READY FOR REVIEW: Step N and await continue.
 
-## Step 3 — Verification gate and audit
+## Step 3 â€” Verification gate and audit
 
 - Branch: fix/verification-gate. Tag: step3-verification-gate.
 - Goal: fix D05, D06, D09, D12; authoritative backend review gate, pure BOQ reads,
@@ -75,10 +83,10 @@ gates pass. Stop with READY FOR REVIEW: Step N and await continue.
   pending 409, verify, generate, edit, stale, regenerate, export flow proven;
   report records actual browser verification or its outstanding status.
 
-## Step 4 — Units, detection and viewer
+## Step 4 â€” Units, detection and viewer
 
 - Branch: fix/units-detection. Tag: step4-units-detection.
-- Goal: D07/D08/D10/D11 and F1–F5, preserving unrelated detection behavior.
+- Goal: D07/D08/D10/D11 and F1â€“F5, preserving unrelated detection behavior.
 - Expected files: parser.py, detector.py, drawings router, schemas/models as needed,
   SVGViewer.tsx, ConfidenceBadge.tsx, ElementTable.tsx, DrawingDetail.tsx,
   Verification.tsx, api.ts/types.ts, sample generator, DXF fixtures and unit/viewer tests.
@@ -93,7 +101,7 @@ gates pass. Stop with READY FOR REVIEW: Step N and await continue.
   npm build green; live unit selection works; browser unit banner/block rendering;
   all displayed measurements have their actual units, provenance, and Rule match score.
 
-## Step 5 — Auth, CORS and demo isolation
+## Step 5 â€” Auth, CORS and demo isolation
 
 - Branch: feat/auth-safety. Tag: step5-auth-safety.
 - Goal: D13/D14/D15; persistent users and ownership, configured CORS, safe demo.
@@ -109,7 +117,7 @@ gates pass. Stop with READY FOR REVIEW: Step N and await continue.
   xfails, npm build green; live two-user isolation and Try demo flow; browser refresh
   and logout work. Update D13 setup to explicitly use an anonymous request.
 
-## Step 6 — Benchmark
+## Step 6 â€” Benchmark
 
 - Branch: feat/benchmark. Tag: step6-benchmark.
 - Goal: reproducible 40-plan synthetic evaluation and honest real-data intake.
@@ -126,7 +134,7 @@ gates pass. Stop with READY FOR REVIEW: Step N and await continue.
   synthetic/real separation and failures listed. If no real data is supplied, report
   real N=0 and real performance not evaluated; do not manufacture real evidence.
 
-## Step 7 — Rules, rates and immutable BOQ versions
+## Step 7 â€” Rules, rates and immutable BOQ versions
 
 - Branch: feat/rules-cost. Tag: step7-rules-cost.
 - Goal: auditable configurable mappings, openings, cost, versions and diff.
@@ -143,7 +151,7 @@ gates pass. Stop with READY FOR REVIEW: Step N and await continue.
   templates/rates/version selection persist after reload; SAMPLE RATES label and
   source/date visible. No unsupported compliance claims about default rules.
 
-## Step 8 — Geometry cleanup, advisory validation and layer mapping
+## Step 8 â€” Geometry cleanup, advisory validation and layer mapping
 
 - Branch: feat/validation. Tag: step8-validation.
 - Goal: deterministic cleanup, persisted mappings and advisory flags.
@@ -159,7 +167,7 @@ gates pass. Stop with READY FOR REVIEW: Step N and await continue.
   advisory flags listed without modifying quantities; full pytest/build green;
   live mapping persists and benchmark rerun reports improvements and regressions.
 
-## Step 9 — Release
+## Step 9 â€” Release
 
 - Branch: feat/release. Tag: step9-release.
 - Goal: stored-version PDF export, migrations, PostgreSQL parity, Docker and docs.

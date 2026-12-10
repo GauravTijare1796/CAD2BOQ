@@ -28,7 +28,7 @@ const geometries = [
   { type: 'text', x: 1, y: 2, height: .5, text: 'Living room', points: [[1,2],[1,2.5]] }
 ];
 const elements = geometries.map((geometry, id) => ({ id, element_id: `E-${id}`, type: 'door', geometry }));
-const html = renderToStaticMarkup(React.createElement(Viewer, { elements }));
+const html = renderToStaticMarkup(React.createElement(Viewer, { elements, preferences: { showCadText: true } }));
 assert.ok(html.includes('M0,0 L2,1')); // actual block child, not just its bounds
 assert.ok(html.includes('M3,0 L4,1 L3,2 L2,1 L3,0 Z'));
 assert.ok(html.includes('M5,0 L6,1 L5,2'));

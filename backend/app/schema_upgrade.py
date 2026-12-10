@@ -15,3 +15,10 @@ def upgrade_sqlite_boq_stale(engine):
             ))
         if "unit_override" not in {c["name"] for c in inspect(connection).get_columns("drawings")}:
             connection.execute(text("ALTER TABLE drawings ADD COLUMN unit_override VARCHAR(20)"))
+        columns = {c['name'] for c in inspect(connection).get_columns('drawings')}
+        if 'owner_id' not in columns:
+            connection.execute(text('ALTER TABLE drawings ADD COLUMN owner_id INTEGER REFERENCES users(id)'))
+        if 'is_demo_sample' not in columns:
+            connection.execute(text('ALTER TABLE drawings ADD COLUMN is_demo_sample BOOLEAN NOT NULL DEFAULT 0'))
+        if 'viewer_preferences_json' not in {c['name'] for c in inspect(connection).get_columns('drawings')}:
+            connection.execute(text('ALTER TABLE drawings ADD COLUMN viewer_preferences_json TEXT'))

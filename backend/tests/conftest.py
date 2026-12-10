@@ -26,7 +26,14 @@ def client():
     up.mkdir(parents=True, exist_ok=True)
     # No `with` block on purpose: skips the startup hook that seeds the demo drawing,
     # so each test starts from an empty database.
-    return TestClient(app)
+    result = TestClient(app)
+    payload = {'username': 'test-user', 'password': 'test-user-password'}
+    registered = result.post('/api/auth/register', json=payload)
+    assert registered.status_code == 201, registered.text
+    login = result.post('/api/auth/login', json=payload)
+    assert login.status_code == 200, login.text
+    result.headers['Authorization'] = 'Bearer ' + login.json()['access_token']
+    return result
 
 
 @pytest.fixture()

@@ -9,3 +9,6 @@ numpy
 openpyxl
 python-multipart
 aiofiles
+
+PyJWT==2.10.1
+argon2-cffi==23.1.0

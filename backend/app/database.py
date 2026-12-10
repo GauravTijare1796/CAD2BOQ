@@ -24,8 +24,7 @@ def init_db():
     from app.models.models import Drawing
     from scripts.seed_demo import seed_demo_project
     try:
-        if db.query(Drawing).first() is None:
-            seed_demo_project(db)
+        seed_demo_project(db)
     except Exception as e:
         print("Error during seed:", e)
     finally:

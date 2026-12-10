@@ -1,8 +1,8 @@
 import UnitSelector from '../components/UnitSelector';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiClient } from '../api';
-import type { Drawing, Element } from '../types';
+import type { Drawing, Element, ViewerPreferences } from '../types';
 import SVGViewer from '../components/SVGViewer';
 import ElementTable from '../components/ElementTable';
 import { FileText, Play, CheckCircle, AlertTriangle, Table as TableIcon, GitBranch, Download, RefreshCw } from 'lucide-react';
@@ -15,6 +15,11 @@ const DrawingDetail: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedElement, setSelectedElement] = useState<Element | null>(null);
+
+  const saveViewerPreferences = useCallback(async (preferences: ViewerPreferences) => {
+    if (!id) return;
+    await apiClient.saveViewerPreferences(Number(id), preferences);
+  }, [id]);
 
   const fetchData = async () => {
     if (!id) return;
@@ -156,6 +161,9 @@ const DrawingDetail: React.FC = () => {
               </div>
               <div className="flex-1 min-h-[400px]">
                 <SVGViewer 
+                  key={drawing.id}
+                  preferences={drawing.viewer_preferences}
+                  onPreferencesChange={saveViewerPreferences}
                   elements={elements} 
                   onElementClick={setSelectedElement} 
                   selectedElementId={selectedElement?.element_id} 
