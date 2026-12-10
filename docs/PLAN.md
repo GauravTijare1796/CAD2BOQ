@@ -37,8 +37,8 @@ auth checks are user-confirmed; blank-viewer transform corrected with a failing
 then passing regression test. DB-backed viewer controls, quiet labels and dark mode are implemented;
 the user reports the restarted local viewer is working. Upload layout and visible
 rename/upload actions are now corrected with frontend guards/build passing; manual
-the user confirms the latest upload/rename flow works. Step 5 is ready for review;
-see docs/reports/step5.md. Steps 6-9 remain unstarted. The original observations
+the user confirms the latest upload/rename flow works. Step 5 is merged/tagged step5-auth-safety;
+see docs/reports/step5.md. Step 6 is ready for review on feat/benchmark: 113 passed in the user full suite; 40 synthetic drawings evaluated, 20 clean cases meet quantity tolerance, 15 messy mismatches retained, Real N=0. See docs/reports/step6.md. Steps 7-9 remain unstarted. The original observations
 above are retained as history, not as the current environment status.
 
 ## Common execution and acceptance rules

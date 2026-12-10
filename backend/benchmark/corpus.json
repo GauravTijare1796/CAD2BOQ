@@ -1,0 +1,14 @@
+{
+  "ezdxf_version": "1.4.5",
+  "generator_version": 1,
+  "real_rows_preserved": 0,
+  "seed": 1729,
+  "source_group_splits": {
+    "plan-01": "test",
+    "plan-02": "train",
+    "plan-03": "train",
+    "plan-04": "val",
+    "plan-05": "train"
+  },
+  "synthetic_count": 40
+}

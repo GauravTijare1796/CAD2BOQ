@@ -1,0 +1,217 @@
+{
+  "annotation_method": "Independent generator-parameter geometry and explicit formulas; no app output",
+  "coordinate_unit": "m",
+  "declared_unit": "unitless",
+  "drawing_id": "syn-plan-04-unitless_rotated",
+  "elements": [
+    {
+      "geometry": {
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            10.392304845413,
+            6.0
+          ]
+        ]
+      },
+      "id": "wall-1",
+      "length_m": 12.0,
+      "type": "wall"
+    },
+    {
+      "geometry": {
+        "points": [
+          [
+            10.392304845413,
+            6.0
+          ],
+          [
+            7.892304845413,
+            10.330127018922
+          ]
+        ]
+      },
+      "id": "wall-2",
+      "length_m": 5.0,
+      "type": "wall"
+    },
+    {
+      "geometry": {
+        "points": [
+          [
+            7.892304845413,
+            10.330127018922
+          ],
+          [
+            -2.5,
+            4.330127018922
+          ]
+        ]
+      },
+      "id": "wall-3",
+      "length_m": 12.0,
+      "type": "wall"
+    },
+    {
+      "geometry": {
+        "points": [
+          [
+            -2.5,
+            4.330127018922
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "id": "wall-4",
+      "length_m": 5.0,
+      "type": "wall"
+    },
+    {
+      "geometry": {
+        "points": [
+          [
+            3.464101615138,
+            2.0
+          ],
+          [
+            0.964101615138,
+            6.330127018922
+          ]
+        ]
+      },
+      "id": "wall-5",
+      "length_m": 5.0,
+      "type": "wall"
+    },
+    {
+      "area_m2": 20.0,
+      "geometry": {
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            3.464101615138,
+            2.0
+          ],
+          [
+            0.964101615138,
+            6.330127018922
+          ],
+          [
+            -2.5,
+            4.330127018922
+          ]
+        ]
+      },
+      "id": "room-1",
+      "type": "room"
+    },
+    {
+      "area_m2": 40.0,
+      "geometry": {
+        "points": [
+          [
+            3.464101615138,
+            2.0
+          ],
+          [
+            10.392304845413,
+            6.0
+          ],
+          [
+            7.892304845413,
+            10.330127018922
+          ],
+          [
+            0.964101615138,
+            6.330127018922
+          ]
+        ]
+      },
+      "id": "room-2",
+      "type": "room"
+    },
+    {
+      "geometry": {
+        "bbox": [
+          0.866025403784,
+          0.5,
+          1.6454482671899948,
+          0.95
+        ]
+      },
+      "id": "door-1",
+      "type": "door"
+    },
+    {
+      "geometry": {
+        "bbox": [
+          1.9891016151380003,
+          3.775352077758,
+          2.439101615138,
+          4.554774941163995
+        ]
+      },
+      "id": "door-2",
+      "type": "door"
+    },
+    {
+      "geometry": {
+        "bbox": [
+          0.098076211353,
+          5.830127018922,
+          1.1373066958943265,
+          6.430127018922
+        ]
+      },
+      "id": "window-3",
+      "type": "window"
+    },
+    {
+      "geometry": {
+        "bbox": [
+          4.774613391789,
+          8.530127018922,
+          5.813843876330326,
+          9.130127018922
+        ]
+      },
+      "id": "window-4",
+      "type": "window"
+    }
+  ],
+  "formulas": {
+    "door_count": "2",
+    "room_area_m2": "partition_x_m * height_m + (width_m - partition_x_m) * height_m",
+    "wall_length_m": "2 * width_m + 3 * height_m",
+    "wall_volume_m3": "(2 * width_m + 3 * height_m) * 3.0 * 0.23",
+    "window_count": "2"
+  },
+  "parameters": {
+    "assumed_wall_height_m": 3.0,
+    "assumed_wall_thickness_m": 0.23,
+    "door_style": "line",
+    "height_m": 5.0,
+    "partition_x_m": 4.0,
+    "rotation_degrees": 30.0,
+    "width_m": 12.0
+  },
+  "quality": "provisional",
+  "quantities": {
+    "door_count": 2,
+    "room_area_m2": 60.0,
+    "wall_volume_m3": 26.91,
+    "window_count": 2
+  },
+  "scenario": "unitless_rotated",
+  "schema_version": 1,
+  "source_group": "plan-04"
+}

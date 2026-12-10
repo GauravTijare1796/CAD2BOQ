@@ -8,8 +8,8 @@ Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 | 2 | Upload hardening D01 D02 D03 D04 D16 | DONE (tag step2-upload) | 31 passed, 11 xfailed |
 | 3 | Verification gate + audit: D05 D06 D09 D12 | DONE (user: tag step3-verification-gate) | 46 passed, 7 xfailed |
 | 4 | Units, detection, viewer: D07 D08 D10 D11 + F1-F5 | MERGED (tag step4-units-detection; report limits retained) | 71 passed, 3 xfailed (user terminal) |
-| 5 | Auth, CORS, demo reset: D13 D14 D15 | READY FOR REVIEW; user reports local flow working | 103 passed, zero xfails (user terminal; viewer follow-up included) |
-| 6 | Benchmark + evaluation script | TODO | |
+| 5 | Auth, CORS, demo reset: D13 D14 D15 | MERGED (user: tag step5-auth-safety) | 103 passed, zero xfails (user terminal; viewer follow-up included) |
+| 6 | Benchmark + evaluation script | READY FOR REVIEW; synthetic gate met, real-data gate unmet | 113 passed, 1 warning in 29.21s (user terminal) |
 | 7 | Rules engine, rate table, cost, BOQ versions | TODO | |
 | 8 | Validation report, layer-mapping UI, geometry cleanup | TODO | |
 | 9 | PDF export, PostgreSQL, Docker | TODO | |
@@ -191,3 +191,25 @@ READY FOR REVIEW: Step 5 - latest upload/rename UI confirmation outstanding.
 - No Git writes by the agent; no Step 6 work started.
 
 READY FOR REVIEW: Step 5.
+
+## Step 6 review checkpoint (2026-12-10)
+
+- Branch feat/benchmark confirmed read-only. User handles all Git writes.
+- Tests first: eight initial benchmark tests failed before implementation;
+  unregistered-real-file guard also demonstrated failure before its fix.
+- Final focused suite: 42 passed, 1 warning in 16.60s. User full suite:
+  113 passed, 1 warning in 29.21s, no xfails.
+- Saved deterministic seed-1729 corpus: 40 variants of five base layouts,
+  source-group-isolated splits, independent geometry/formulas and checksums.
+- Actual before-correction evaluation: 20 clean cases meet quantity tolerance,
+  five unitless cases remain provisional, 15 messy mismatches retained,
+  zero execution errors. Default evaluator exit 0; strict-all exit 1 exposes
+  remaining mismatches. Production detection/calculation unchanged.
+- Real N=0: real-world performance not evaluated; permissioned acquisition and
+  independent annotation remain unmet. Intake instructions supplied.
+- No external endpoint, server or production database used. No frontend changes.
+- Evidence/files/commands and limitations: docs/reports/step6.md;
+  measured per-case output: backend/benchmark/report.md and accompanying CSV/JSON.
+- READY FOR REVIEW: Step 6. Step 7 not started. Do not stage preexisting tracked
+  Python 3.14 bytecode. Suggested commit:
+  Step 6: add reproducible geometry benchmark and evaluation

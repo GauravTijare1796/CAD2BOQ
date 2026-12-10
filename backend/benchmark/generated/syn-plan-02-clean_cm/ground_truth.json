@@ -1,0 +1,217 @@
+{
+  "annotation_method": "Independent generator-parameter geometry and explicit formulas; no app output",
+  "coordinate_unit": "m",
+  "declared_unit": "cm",
+  "drawing_id": "syn-plan-02-clean_cm",
+  "elements": [
+    {
+      "geometry": {
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            10.0,
+            0.0
+          ]
+        ]
+      },
+      "id": "wall-1",
+      "length_m": 10.0,
+      "type": "wall"
+    },
+    {
+      "geometry": {
+        "points": [
+          [
+            10.0,
+            0.0
+          ],
+          [
+            10.0,
+            4.0
+          ]
+        ]
+      },
+      "id": "wall-2",
+      "length_m": 4.0,
+      "type": "wall"
+    },
+    {
+      "geometry": {
+        "points": [
+          [
+            10.0,
+            4.0
+          ],
+          [
+            0.0,
+            4.0
+          ]
+        ]
+      },
+      "id": "wall-3",
+      "length_m": 10.0,
+      "type": "wall"
+    },
+    {
+      "geometry": {
+        "points": [
+          [
+            0.0,
+            4.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "id": "wall-4",
+      "length_m": 4.0,
+      "type": "wall"
+    },
+    {
+      "geometry": {
+        "points": [
+          [
+            5.0,
+            0.0
+          ],
+          [
+            5.0,
+            4.0
+          ]
+        ]
+      },
+      "id": "wall-5",
+      "length_m": 4.0,
+      "type": "wall"
+    },
+    {
+      "area_m2": 20.0,
+      "geometry": {
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            5.0,
+            0.0
+          ],
+          [
+            5.0,
+            4.0
+          ],
+          [
+            0.0,
+            4.0
+          ]
+        ]
+      },
+      "id": "room-1",
+      "type": "room"
+    },
+    {
+      "area_m2": 20.0,
+      "geometry": {
+        "points": [
+          [
+            5.0,
+            0.0
+          ],
+          [
+            10.0,
+            0.0
+          ],
+          [
+            10.0,
+            4.0
+          ],
+          [
+            5.0,
+            4.0
+          ]
+        ]
+      },
+      "id": "room-2",
+      "type": "room"
+    },
+    {
+      "geometry": {
+        "bbox": [
+          1.0,
+          0.0,
+          1.9,
+          0.0
+        ]
+      },
+      "id": "door-1",
+      "type": "door"
+    },
+    {
+      "geometry": {
+        "bbox": [
+          5.0,
+          1.55,
+          5.0,
+          2.45
+        ]
+      },
+      "id": "door-2",
+      "type": "door"
+    },
+    {
+      "geometry": {
+        "bbox": [
+          2.5,
+          4.0,
+          3.7,
+          4.0
+        ]
+      },
+      "id": "window-3",
+      "type": "window"
+    },
+    {
+      "geometry": {
+        "bbox": [
+          7.0,
+          4.0,
+          8.2,
+          4.0
+        ]
+      },
+      "id": "window-4",
+      "type": "window"
+    }
+  ],
+  "formulas": {
+    "door_count": "2",
+    "room_area_m2": "partition_x_m * height_m + (width_m - partition_x_m) * height_m",
+    "wall_length_m": "2 * width_m + 3 * height_m",
+    "wall_volume_m3": "(2 * width_m + 3 * height_m) * 3.0 * 0.23",
+    "window_count": "2"
+  },
+  "parameters": {
+    "assumed_wall_height_m": 3.0,
+    "assumed_wall_thickness_m": 0.23,
+    "door_style": "insert",
+    "height_m": 4.0,
+    "partition_x_m": 5.0,
+    "rotation_degrees": 0.0,
+    "width_m": 10.0
+  },
+  "quality": "clean",
+  "quantities": {
+    "door_count": 2,
+    "room_area_m2": 40.0,
+    "wall_volume_m3": 22.080000000000002,
+    "window_count": 2
+  },
+  "scenario": "clean_cm",
+  "schema_version": 1,
+  "source_group": "plan-02"
+}
