@@ -252,3 +252,29 @@ READY FOR REVIEW: Step 5.
 - Changed: docs/DEPENDENCIES.md, docs/reports/step7.md, PROJECT_STATUS.md.
   requirements.txt already had the correct pin. Exclude preexisting bytecode changes.
 - Suggested commit: `Step 7: document pinned formula evaluator dependency`.
+
+## Step 7 slice 2 checkpoint
+
+- Branch feat/rules-cost confirmed read-only; slice 1 commit 3f2c5ac observed.
+- Tests first against frozen Step 6 commit 8abc176 schema: 2 failed, 1 warning in
+  2.08s (new-table nullability mismatch; missing boq_items.category).
+- Fixed missing category migration; new tables now use model table definitions
+  and idempotent index creation. Existing Step 7 column additions retained.
+- Final backend command:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_step7_schema_upgrade.py tests/test_rules_cost.py tests/test_auth_unit.py tests/test_viewer_preferences.py -q`
+  returned `27 passed, 1 warning in 3.75s`. Existing Starlette warning retained.
+- Both direct and startup-order upgrades preserve every legacy column value,
+  expose all current model columns/nullability/indexes, allow new-table writes
+  and reads, and preserve schema/data on repeat. Disposable SQLite files only.
+- Slice 2 focused and full-suite acceptance met. User supplied post-change command
+  (backend): `.\.venv312\Scripts\python.exe -m pytest`, with output
+  `129 passed, 1 warning in 47.19s` under Python 3.12.10; zero failures/xfails.
+  Existing Starlette warning retained. Full suite not rerun in the sandbox.
+  Fresh-venv installation and other Step 7 gates remain outstanding.
+- Changed: backend/app/schema_upgrade.py, backend/tests/test_step7_schema_upgrade.py,
+  backend/tests/fixtures/step6_schema.sql, docs/SQLITE_UPGRADE.md,
+  docs/reports/step7.md, PROJECT_STATUS.md. No Git writes, production DB access,
+  application startup, calculation/detection changes or frontend work.
+- Suggested commit: `Step 7: preserve legacy SQLite data during rules schema upgrade`.
+- STOPPED before slice 3. Router/registration already exist in baseline; next slice
+  should assess real endpoint persistence and coverage rather than recreate them.

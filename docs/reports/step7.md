@@ -71,3 +71,74 @@ Changed files: docs/DEPENDENCIES.md, docs/reports/step7.md, PROJECT_STATUS.md.
 backend/requirements.txt already contained the correct pin and was not changed.
 Preexisting tracked Python 3.14 bytecode changes are excluded from this slice.
 Suggested commit: `Step 7: document pinned formula evaluator dependency`.
+
+## Slice 2 — Step 6 SQLite upgrade
+
+Branch observed read-only: feat/rules-cost. Slice 1 commit observed: 3f2c5ac.
+Baseline full-suite evidence remains the user-supplied 127-pass transcript above.
+No Git writes, production DB access, application startup or frontend changes.
+
+Tests first: frozen SQL fixture from Step 6 commit 8abc176, not current metadata.
+Two variants cover direct upgrade and actual create_all-before-upgrade ordering.
+The old database holds one row in each of users, drawings, elements,
+quantity_calculations, boq_items and audit_logs. Every old column is compared after
+upgrade. Hand-calculated retained quantity: 4 * 3 * 0.23 = 2.76; rate 100, amount
+276. New models are read/written with real sessions, then reopened. A second
+upgrade must preserve the entire schema and data including new records.
+
+Commands run from backend, with real output:
+
+```text
+.\.venv312\Scripts\python.exe -m pytest tests/test_rules_cost.py -q
+14 passed, 1 warning in 0.31s
+
+# Before implementation:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_schema_upgrade.py -q
+FAILED tests/test_step7_schema_upgrade.py::test_step6_upgrade_preserves_data_and_is_idempotent[False]
+AssertionError: assert True == False  # new table primary-key nullability mismatch
+FAILED tests/test_step7_schema_upgrade.py::test_step6_upgrade_preserves_data_and_is_idempotent[True]
+AssertionError: boq_items  # missing category column
+2 failed, 1 warning in 2.08s
+
+# After implementation:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_schema_upgrade.py tests/test_rules_cost.py tests/test_auth_unit.py tests/test_viewer_preferences.py -q
+27 passed, 1 warning in 1.68s
+
+# Final run after explicitly closing the fixture sqlite3 connection:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_schema_upgrade.py tests/test_rules_cost.py tests/test_auth_unit.py tests/test_viewer_preferences.py -q
+27 passed, 1 warning in 3.75s
+```
+
+All warnings above are the existing Starlette TestClient/httpx deprecation.
+The missing category is now added. New Step 7 tables use model table definitions
+instead of duplicated handwritten DDL; their declared indexes are created
+idempotently. Existing migration additions are retained. No drops, destructive
+rewrites, quantity recalculations or historical snapshots are performed.
+
+Slice 2 acceptance: disposable old-format upgrade, complete current column set,
+nullability/index checks, old data preservation, new-table persistence and
+idempotence PASS in both tested orderings. Remaining focused failures: none.
+User subsequently supplied the post-change full-suite transcript from backend:
+
+```text
+# User terminal, Python 3.12.10, 129 collected; not rerun by the agent.
+.\.venv312\Scripts\python.exe -m pytest
+129 passed, 1 warning in 47.19s
+```
+
+Zero failures and zero xfails. The warning is the existing Starlette
+TestClient/httpx deprecation. Slice 2 full-suite validation is now met.
+Fresh-venv install proof and other Step 7 gates remain outstanding.
+
+User command from backend (TestClient/asyncio suite):
+
+```powershell
+.\.venv312\Scripts\python.exe -m pytest
+```
+
+Slice 2 files: backend/app/schema_upgrade.py,
+backend/tests/test_step7_schema_upgrade.py, backend/tests/fixtures/step6_schema.sql,
+docs/SQLITE_UPGRADE.md, docs/reports/step7.md, PROJECT_STATUS.md.
+Suggested commit: `Step 7: preserve legacy SQLite data during rules schema upgrade`.
+Stopped before slice 3; its router and registration already exist in the baseline,
+so subsequent work must assess their real persistence/coverage before changing them.

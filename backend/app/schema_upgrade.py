@@ -32,6 +32,8 @@ def upgrade_sqlite_boq_stale(engine):
         # --- boq_items new columns ---
         if 'boq_items' in inspector.get_table_names():
             item_cols = {c['name'] for c in inspector.get_columns('boq_items')}
+            if 'category' not in item_cols:
+                connection.execute(text('ALTER TABLE boq_items ADD COLUMN category VARCHAR(80)'))
             if 'rule_id' not in item_cols:
                 connection.execute(text('ALTER TABLE boq_items ADD COLUMN rule_id INTEGER REFERENCES boq_rules(id)'))
             if 'calc_status' not in item_cols:
@@ -41,42 +43,10 @@ def upgrade_sqlite_boq_stale(engine):
             if 'trace_json' not in item_cols:
                 connection.execute(text('ALTER TABLE boq_items ADD COLUMN trace_json TEXT'))
 
-        # --- new tables: boq_templates, boq_rules, boq_versions ---
-        tables = set(inspector.get_table_names())
-
-        if 'boq_templates' not in tables:
-            connection.execute(text("""
-                CREATE TABLE boq_templates (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    owner_id INTEGER NOT NULL REFERENCES users(id),
-                    name VARCHAR(120) NOT NULL,
-                    source VARCHAR(255) NOT NULL,
-                    source_date VARCHAR(10) NOT NULL
-                )
-            """))
-
-        if 'boq_rules' not in tables:
-            connection.execute(text("""
-                CREATE TABLE boq_rules (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    template_id INTEGER NOT NULL REFERENCES boq_templates(id),
-                    key VARCHAR(40) NOT NULL,
-                    element_type VARCHAR(20) NOT NULL,
-                    description VARCHAR(512) NOT NULL,
-                    formula VARCHAR(255) NOT NULL,
-                    unit VARCHAR(20) NOT NULL,
-                    category VARCHAR(80) NOT NULL,
-                    rate VARCHAR(40) NOT NULL
-                )
-            """))
-
-        if 'boq_versions' not in tables:
-            connection.execute(text("""
-                CREATE TABLE boq_versions (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    drawing_id INTEGER NOT NULL REFERENCES drawings(id) ON DELETE CASCADE,
-                    created_by VARCHAR(64) NOT NULL,
-                    created_at DATETIME,
-                    snapshot_json TEXT NOT NULL
-                )
-            """))
+        # Use model definitions for new tables, including nullability, FKs and indexes.
+        # checkfirst keeps both direct upgrades and create_all-before-upgrade safe.
+        from app.models.models import BOQTemplate, BOQRule, BOQVersion
+        for model in (BOQTemplate, BOQRule, BOQVersion):
+            model.__table__.create(connection, checkfirst=True)
+            for index in model.__table__.indexes:
+                index.create(connection, checkfirst=True)
