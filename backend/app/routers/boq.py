@@ -154,3 +154,15 @@ def export_excel(id: int, db: Session = Depends(get_db), user: User = Depends(ge
             "Content-Disposition": f"attachment; filename=BOQ_{id}_version_{version.id}.xlsx"
         }
     )
+
+
+@router.get('/{id}/export/pdf')
+def export_pdf_current(id:int,db:Session=Depends(get_db),user:User=Depends(get_current_user)):
+    from app.services.boq_engine.pdf_exporter import export_pdf
+    drawing=owned_drawing(db,id,user)
+    conflict=review_conflict(drawing,export=True)
+    if conflict:return JSONResponse(status_code=409,content=conflict)
+    version=db.query(BOQVersion).filter_by(id=drawing.current_boq_version_id,drawing_id=id).first()
+    if version is None:raise HTTPException(status_code=409,detail='Generate a stored BOQ version before export')
+    return StreamingResponse(export_pdf(version),media_type='application/pdf',
+        headers={'Content-Disposition':f'attachment; filename=BOQ_{id}_version_{version.id}.pdf'})

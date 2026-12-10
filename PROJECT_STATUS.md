@@ -12,7 +12,7 @@ Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 | 6 | Benchmark + evaluation script | READY FOR REVIEW; synthetic gate met, real-data gate unmet | 113 passed, 1 warning in 29.21s (user terminal) |
 | 7 | Rules engine, rate table, cost, BOQ versions | MERGED (read-only observation: user merge 1a53c77) | 216 passed, 1 warning in 35.64s (user terminal); 5 Node checks/build green |
 | 8 | Validation report, layer-mapping UI, geometry cleanup | READY FOR MERGE; user browser confirmation received | 237 passed, 1 warning in 33.67s (user); 6 Node checks/build green |
-| 9 | PDF export, PostgreSQL, Docker | TODO | |
+| 9 | Local SQLite release: PDF, Windows setup, e2e, docs (no Docker/PostgreSQL/Alembic) | Slice 1 automated checks green; browser download confirmation pending | User: 246 passed, 1 warning in 37.39s; frontend build green |
 | 10 | Optional: DWG (ODA), LightGBM layer classifier, image spike | TODO | |
 
 Cut order if time runs out (cut from the END): 10 -> PDF export -> classifier. Steps 1-8 are a defensible product.
@@ -458,3 +458,41 @@ READY FOR REVIEW: Step 5.
   docs/SQLITE_UPGRADE.md already contains the latest user suite evidence.
 - No Git writes by agent. No Step 9 work started. Raw benchmark limitations and
   Real N=0 remain recorded; no universal accuracy or compliance claims.
+
+
+## Step 9 slice 1 checkpoint - 2026-12-11
+
+- User revised release scope deliberately: no Docker, PostgreSQL or Alembic.
+  DECISIONS.md records local SQLite rationale and untested future PostgreSQL move.
+  Removed partial out-of-scope release additions; retained existing SQLite upgrades.
+- Selected stored-version ReportLab PDF and cost summary implemented; source is
+  immutable snapshot, never regeneration on read. PDF/Excel selected routes both
+  enforce existing pending/stale 409 gate. UI exports selected version, with gates.
+- Tests first reproduced four missing gate failures. Final synchronous regression:
+  143 passed, one existing warning in 7.25s. Exact PDF/Excel/stored arithmetic:
+  2.3253 m3 *100=232.53, contingency 11.63, grand total 244.16; old version stays
+  unchanged after newer generation. Pagination/escaping and owner guards pass.
+- Node BOQ rendering check passes; npm build exit 0, zero TS errors, 3.49s.
+  Full collection: 246 tests, not execution. Full-suite/HTTP stream and browser
+  download remain UNVERIFIED; user commands are in docs/reports/step9.md.
+  Sandbox streaming attempt hung and was interrupted; documented prior full-suite
+  asyncio restrictions retained. No current full-suite success claimed.
+- No production database operations, package downloads or Git writes by agent.
+  Exclude preexisting Python 3.14 bytecode. Changed files/results/acceptance limits
+  and suggested commit: docs/reports/step9.md.
+- STOP after slice 1. Slices 2-4 not started; no final benchmark rerun claimed.
+  Suggested commit after validation:
+  `Step 9: export selected stored BOQ as PDF with review gates (S9-1)`.
+
+
+### Step 9 slice 1 user test evidence - 2026-12-11
+
+- User terminal (Windows, Python 3.12.10):
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py -q`
+  => 12 passed, 1 warning in 3.26s.
+  `.\.venv312\Scripts\python.exe -m pytest`
+  => 246 passed, 1 warning in 37.39s; 246 collected, zero failures/xfails.
+- Supersedes the earlier pending full-suite/HTTP status. Existing Starlette
+  warning retained. These are user-run results. Frontend build evidence retained.
+- Browser PDF/Excel download/open remains unconfirmed. Slice 1 ready for review;
+  no slice 2 work started. Updated report/plan/status only; no Git writes.

@@ -179,22 +179,23 @@ gates pass. Stop with READY FOR REVIEW: Step N and await continue.
   advisory flags listed without modifying quantities; full pytest/build green;
   live mapping persists and benchmark rerun reports improvements and regressions.
 
-## Step 9 â€” Release
+## Step 9 - Local SQLite release (revised 2026-12-11)
 
-- Branch: feat/release. Tag: step9-release.
-- Goal: stored-version PDF export, migrations, PostgreSQL parity, Docker and docs.
-- Expected files: PDF exporter/routes/tests, Alembic files, database/config,
-  SQLite/PostgreSQL test configuration, Dockerfiles/compose, e2e runner, README,
-  docs/DEMO_SCRIPT.md, KNOWN_LIMITATIONS.md, DEPENDENCIES.md, DECISIONS.md,
-  final benchmark/report.md, reconciled PLAN.md and PROJECT_STATUS.md.
-- Tests: PDF selected-version amounts and provenance, migration upgrade on a disposable
-  database, same suite on PostgreSQL and SQLite, authenticated upload/process/review/
-  generate/cost/XLSX/PDF live e2e, container health/readiness.
-- Risks: Docker availability on Windows, native wheels, PostgreSQL-specific JSON/FKs,
-  migration of preexisting SQLite data and font/currency support.
-- Exact gate: docker compose up starts healthy frontend/backend/PostgreSQL;
-  both database suites and npm build pass, e2e passes, local Windows setup works.
-  If Docker/PostgreSQL execution is unavailable, explicitly mark gate unmet.
+- Deliberate scope change: NO Docker, NO PostgreSQL, NO Alembic. See DECISIONS.md.
+  SQLAlchemy leaves a later PostgreSQL move possible; it is untested.
+- Git writes stay with the user. Deliver and stop after each slice.
+- Slice 1: ReportLab selected stored-version PDF, matching stored/Excel numbers,
+  pending/stale 409 gates, project/version/date, SAMPLE RATES and cost summary.
+  Implemented; user HTTP suite: 12 passed in 3.26s; full backend suite: 246 passed
+  in 37.39s, one existing warning each. Frontend build green. Browser download
+  confirmation remains outstanding. Evidence: reports/step9.md.
+- Slice 2 (not started): Windows start.bat/setup README, execute documented commands.
+- Slice 3 (not started): live temp-DB scripts/e2e.py, auth/upload/process/review/
+  generation/rates/Excel/PDF with independent numerical assertions.
+- Slice 4 (not started): exact viva/Try demo path, honest limitations, final ledger/
+  plan reconciliation and fresh benchmark report with actual measurements.
+- Retain the existing SQLite schema upgrade path. No PostgreSQL parity, Alembic
+  migration or container gate belongs to this revised release.
 
 ## Corrections and clarifications to CODEX_PROMPTS.md
 
@@ -206,7 +207,7 @@ gates pass. Stop with READY FOR REVIEW: Step N and await continue.
    counts rather than accidentally xfail because the new review gate returns 409.
 3. Step 3 adding a schema field requires migration support before Step 9. Use a
    minimal documented, tested upgrade path now; no schema change to cad2boq.db in
-   this session. Consolidate with Alembic in Step 9.
+   this session. Retain the SQLite upgrade path; Alembic is excluded by the revised Step 9 scope.
 4. Step 4 assumes metres for unknown units. This is provisional, not a detected fact;
    require unit confirmation for finalized outputs and expose assumption provenance.
 5. Step 5 D13 must explicitly remove test-client authentication. Try demo must not

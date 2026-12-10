@@ -88,6 +88,9 @@ def test_selected_version_export_and_view_persist_and_ignore_live_mutations(stor
     drawing.boq_stale = True
     db.query(BOQItem).filter_by(drawing_id=drawing.id).delete(synchronize_session=False)
     db.commit()
+    assert costing.version_excel(drawing.id,first.id,db,owner).status_code == 409
+    # Explicit generation clears the new export gate; first snapshot stays unchanged.
+    generate_version(db,drawing,owner,config)
     response = costing.version_excel(drawing.id,first.id,db,owner)
     assert response.media_type == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     workbook = load_workbook(export_version(db.get(BOQVersion,first.id)))
@@ -113,7 +116,7 @@ def test_selected_version_export_and_view_persist_and_ignore_live_mutations(stor
         saved = costing.get_config(drawing.id,fresh,owner)
         assert saved['selected_version_id'] == first.id
         assert saved['compare_version_id'] == second.id
-        assert fresh.get(Drawing,drawing.id).boq_stale is True
+        assert fresh.get(Drawing,drawing.id).boq_stale is False
 
 
 def test_excel_untrusted_strings_are_literal_cells(store):

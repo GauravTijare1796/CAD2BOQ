@@ -13,3 +13,4 @@ aiofiles
 PyJWT==2.10.1
 argon2-cffi==23.1.0
 simpleeval==1.0.3
+reportlab==4.4.3

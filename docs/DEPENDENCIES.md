@@ -1,5 +1,19 @@
 # Dependencies
 
+## Step 9 release dependencies
+
+| Package | Pin | Reason |
+| --- | --- | --- |
+| reportlab | 4.4.3 | Generate paginated PDFs from immutable stored BOQ snapshots |
+| pypdf (development only) | 6.0.0 | Independently extract generated PDF text/page data in tests and the release e2e runner |
+
+Package release references (not freshly checked in this slice):
+[ReportLab](https://pypi.org/project/reportlab/4.4.3/),
+[pypdf](https://pypi.org/project/pypdf/6.0.0/).
+These are explicit compatibility pins, not claims of latest versions. Runtime
+dependencies are in backend/requirements.txt; test-only packages are declared in
+requirements-dev.txt. Installed versions were checked locally with importlib.metadata; runtime evidence is in reports/step9.md.
+
 Step 3 introduces no new packages and does not change requirement declarations.
 Python: 3.12.10 in backend/.venv312. Direct backend packages installed for validation:
 

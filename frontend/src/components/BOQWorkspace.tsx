@@ -140,6 +140,14 @@ export default function BOQWorkspace() {
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = `BOQ_${drawingId}_version_${selected}.xlsx`;
     document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url); setNotice(`Downloaded stored version ${selected}.`);
   });
+  const downloadPDF = () => run(async () => {
+    if (selected === null) return;
+    const response = await apiClient.exportCostPDF(drawingId, selected);
+    const url = URL.createObjectURL(response.data);
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `BOQ_${drawingId}_version_${selected}.pdf`;
+    document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+    setNotice(`Downloaded stored version ${selected} as PDF.`);
+  });
   const pending = elements.filter(e => e.verification_status === 'pending');
   const blocked = pending.length > 0 || !drawing?.unit_confident || drawing?.status !== 'processed';
   return <main className="p-4 sm:p-8 max-w-7xl mx-auto space-y-5 min-w-0">
@@ -165,9 +173,10 @@ export default function BOQWorkspace() {
         <button type="button" className={button} disabled={busy} onClick={() => { const current = templates.find(t => t.id === config.template_id); setDraft(current ? copyTemplate(current) : blankTemplate()); }}>Load selected rules into draft</button>
         <TemplateEditor draft={draft} onChange={setDraft} disabled={busy} /><button className={button} disabled={busy} type="submit">Save new template and select it</button>
       </form></details>
-      <section className="border rounded p-4 bg-white space-y-4"><h2 className="text-2xl font-semibold">Stored BOQ versions</h2><p className="text-sm">Selections are saved to this drawing. Values below and Excel come from the selected snapshot, not current rates or measurements.</p>
+      <section className="border rounded p-4 bg-white space-y-4"><h2 className="text-2xl font-semibold">Stored BOQ versions</h2><p className="text-sm">Selections are saved to this drawing. Values below, Excel and PDF come from the selected snapshot, not current rates or measurements.</p>
         <div className="flex gap-4 flex-wrap"><label>Selected version<select className={field} aria-label="Selected version" disabled={busy} value={selected ?? ''} onChange={e => chooseView(Number(e.target.value) || null, compare)}><option value="">Choose version</option>{versions.map(v => <option key={v.id} value={v.id}>Version {v.id} · {v.created_at} · {v.created_by}</option>)}</select></label>
-          <label>Compare from<select className={field} aria-label="Compare from version" disabled={busy} value={compare ?? ''} onChange={e => chooseView(selected, Number(e.target.value) || null)}><option value="">No comparison</option>{versions.map(v => <option key={v.id} value={v.id}>Version {v.id}</option>)}</select></label><button className={button} disabled={busy || selected === null || !snapshot} onClick={download}>Export selected version to Excel</button></div>
+          <label>Compare from<select className={field} aria-label="Compare from version" disabled={busy} value={compare ?? ''} onChange={e => chooseView(selected, Number(e.target.value) || null)}><option value="">No comparison</option>{versions.map(v => <option key={v.id} value={v.id}>Version {v.id}</option>)}</select></label><button className={button} disabled={busy || blocked || drawing?.boq_stale || selected === null || !snapshot} onClick={download}>Export selected version to Excel</button></div>
+        <button className={button} disabled={busy || blocked || drawing?.boq_stale || selected === null || !snapshot} onClick={downloadPDF}>Export selected version to PDF</button>
         {snapshot && <StoredVersionView snapshot={snapshot} />}{!versions.length && <p>No versions yet. Complete review, assign openings and generate.</p>}{selected !== null && !snapshot && <p role="status">Loading stored version…</p>}
         {compare !== null && selected !== null && <section><h3 className="text-xl font-semibold">Diff: version {compare} → {selected}</h3>{diffLoading ? <p role="status">Loading differences…</p> : diff.length === 0 ? <p>No differences.</p> : diff.map(row => <details className="border rounded p-3 my-2" key={row.key}><summary>{row.key} — {row.status}</summary><pre className="text-xs overflow-auto whitespace-pre-wrap">{JSON.stringify(row.changes, null, 2)}</pre></details>)}</section>}
       </section>

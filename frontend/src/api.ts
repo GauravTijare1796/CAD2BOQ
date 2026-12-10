@@ -78,6 +78,7 @@ export const apiClient = {
   saveCostVersionView: (id: number, selected_version_id: number | null, compare_version_id: number | null) =>
     api.patch(`/drawings/${id}/boq-version-view`, { selected_version_id, compare_version_id }),
   exportCostVersion: (id: number, version: number) => api.get(`/drawings/${id}/boq-versions/${version}/excel`, { responseType: 'blob' }),
+  exportCostPDF: (id: number, version: number) => api.get(`/drawings/${id}/boq-versions/${version}/pdf`, { responseType: 'blob' }),
   getLayerMapping: (id: number) => api.get<LayerMappingData>(`/drawings/${id}/layer-mapping`),
   saveLayerMapping: (id: number, layers: Record<string, LayerRule>) => api.put<{warning: string}>(`/drawings/${id}/layer-mapping`, { layers }),
   getValidation: (id: number) => api.get<ValidationData>(`/drawings/${id}/validation`),

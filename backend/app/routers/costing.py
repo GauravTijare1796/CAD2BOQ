@@ -1,13 +1,14 @@
 """Costing router: templates, per-drawing config, versioned BOQ generation."""
 import json
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.models import BOQTemplate, BOQRule, BOQVersion, User
 from app.schemas.costing import ConfigIn, TemplateIn, VersionViewIn
 from app.services.auth import get_current_user
 from app.services.access import owned_drawing
+from app.services.boq_engine.workflow import review_conflict
 from app.services.boq_engine.configuration import validate_rules, validate_config
 from app.services.boq_engine.versions import (
     seed_template, generate_version, version_diff, export_version
@@ -229,11 +230,14 @@ def diff_versions(
 @router.get('/{drawing_id}/boq-versions/{version_id}/excel')
 def version_excel(drawing_id: int, version_id: int,
                   db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """Historical artifact: reads only the authorized stored snapshot, even if stale."""
-    owned_drawing(db, drawing_id, user)
+    """Export a selected stored snapshot after the same review gate as current export."""
+    drawing = owned_drawing(db, drawing_id, user)
     version = db.query(BOQVersion).filter_by(id=version_id, drawing_id=drawing_id).first()
     if version is None:
         raise HTTPException(status_code=404, detail='Version not found')
+    conflict = review_conflict(drawing, export=True)
+    if conflict:
+        return JSONResponse(status_code=409, content=conflict)
     return StreamingResponse(export_version(version),
         media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         headers={'Content-Disposition':f'attachment; filename=BOQ_{drawing_id}_version_{version_id}.xlsx'})
@@ -251,3 +255,16 @@ def save_version_view(drawing_id: int, body: VersionViewIn,
     drawing.boq_config_json = json.dumps(payload)
     db.commit()
     return body.model_dump()
+
+
+@router.get('/{drawing_id}/boq-versions/{version_id}/pdf')
+def version_pdf(drawing_id:int,version_id:int,db:Session=Depends(get_db),user:User=Depends(get_current_user)):
+    from app.services.boq_engine.pdf_exporter import export_pdf
+    drawing = owned_drawing(db,drawing_id,user)
+    version=db.query(BOQVersion).filter_by(id=version_id,drawing_id=drawing_id).first()
+    if version is None:raise HTTPException(status_code=404,detail='Version not found')
+    conflict = review_conflict(drawing, export=True)
+    if conflict:
+        return JSONResponse(status_code=409, content=conflict)
+    return StreamingResponse(export_pdf(version),media_type='application/pdf',
+        headers={'Content-Disposition':f'attachment; filename=BOQ_{drawing_id}_version_{version_id}.pdf'})

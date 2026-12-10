@@ -120,6 +120,10 @@ def test_http_selected_excel_and_selection_survive_changed_current_data(client):
         drawing.name = 'Changed later'
         drawing.boq_stale = True
         db.commit()
+    for suffix in ['excel', 'pdf']:
+        assert client.get(base + f'/boq-versions/{first}/{suffix}').status_code == 409
+    assert client.get(base + '/export/excel').status_code == 409
+    assert client.post(base + '/boq-versions').status_code == 201
     response = client.get(base + f'/boq-versions/{first}/excel')
     assert response.status_code == 200, response.text
     sheet = load_workbook(BytesIO(response.content))['Bill of Quantities']
@@ -127,7 +131,12 @@ def test_http_selected_excel_and_selection_survive_changed_current_data(client):
     for index,row in enumerate(snapshot['items'],5):
         assert [sheet.cell(index,col).value for col in range(1,10)] == [row[key] for key in fields]
     assert 'Changed later' not in sheet['A1'].value
-    assert client.get(base + '/export/excel').status_code == 409
+    from pypdf import PdfReader
+    pdf = client.get(base + f'/boq-versions/{first}/pdf')
+    assert pdf.status_code == 200, pdf.text
+    text = '\n'.join(page.extract_text() for page in PdfReader(BytesIO(pdf.content)).pages)
+    assert '276.00' in text and '2.7600' in text and 'SAMPLE RATES' in text
+    assert 'Changed later' not in text
     assert client.get(base + '/boq-versions/999999/excel').status_code == 404
     denied = client.patch(base + '/boq-version-view',json={'selected_version_id':999999})
     assert denied.status_code == 404
