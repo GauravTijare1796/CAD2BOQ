@@ -1,4 +1,5 @@
 """Real HTTP costing persistence; run in the user's terminal (TestClient)."""
+import pytest
 from sqlalchemy.orm import Session
 
 from app.database import engine
@@ -78,3 +79,15 @@ def test_http_costing_requires_auth_and_owner(client):
         assert denied.status_code == 404, denied.text
         anonymous = client.request(method, f'/api/drawings/{did}/{suffix}', headers={'Authorization':''}, **kwargs)
         assert anonymous.status_code == 401, anonymous.text
+
+
+@pytest.mark.parametrize('expression', ["__import__('os')", 'length.real', 'abs(length)',
+                                      'area', 'length / 0', 'length / (2 - 2)'])
+def test_http_invalid_formula_is_not_persisted(client, expression):
+    did = make_drawing()
+    body = {'name':'Rejected formula', 'rules':[{'key':'wall', 'element_type':'wall',
+        'description':'Invalid', 'formula':expression, 'unit':'m', 'category':'Walls', 'rate':'0'}]}
+    response = client.post(f'/api/drawings/{did}/templates', json=body)
+    assert response.status_code == 422, response.text
+    with Session(engine) as db:
+        assert db.query(BOQTemplate).count() == 0

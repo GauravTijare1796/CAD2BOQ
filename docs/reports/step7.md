@@ -195,8 +195,20 @@ No Git writes, application startup, production database access or frontend work.
 Acceptance: registered router and DB persistence verified synchronously; no
 remaining focused failures. HTTP tests are collected ONLY, not executed in the
 sandbox. They exercise all eight HTTP operations, fresh-request persistence,
-anonymous 401s and foreign-drawing 404s. User execution and post-change full suite
-remain pending. No live/browser checks or overall Step 7 completion claimed.
+anonymous 401s and foreign-drawing 404s. User subsequently supplied these results
+from backend under Python 3.12.10 (not rerun by the agent):
+
+```text
+.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py -q
+2 passed, 1 warning in 0.69s
+
+.\.venv312\Scripts\python.exe -m pytest
+143 passed, 1 warning in 29.02s
+```
+
+Full suite collected 143 items; zero failures and zero xfails. The existing
+Starlette TestClient/httpx warning remains. Slice 3 HTTP/persistence and full-suite
+gates are met. No live/browser checks or overall Step 7 completion claimed.
 Fresh-install reproducibility remains outstanding from slice 1.
 
 Run from backend in user terminal:
@@ -212,3 +224,78 @@ main.py already registered the router; unchanged. Preexisting tracked bytecode
 changes are excluded. Suggested commit:
 `Step 7: persist seeded costing templates across requests`.
 STOPPED before formula-safety/openings/cost/version/Excel follow-up slices.
+
+## Slice 4 — formula safety
+
+Branch feat/rules-cost and slice 3 commit 494c7b7 confirmed read-only. User's
+143-pass full-suite transcript is the baseline. Read status first, AGENTS.md,
+plan and Step 7 prompt. No Git writes, production database access, server startup,
+new dependencies, frontend work or opening/cost/version service changes.
+
+Creation already rejected calls, attributes, imports, subscripts, lambdas,
+comprehensions, conditional expressions, powers, floor division, modulo, booleans,
+unknown/element-inappropriate measurements, dimension mismatch and oversized ASTs.
+New tests retain these as passing guards. Six checks exposed constant-zero
+division accepted at creation/AST validation. Added numeric-subtree folding inside
+the existing AST allow-list/dimension walk. Constant zero divisors now raise
+ValueError (HTTP 422 at creation), including nested arithmetic such as 2 - 2.
+Only numeric constants are folded. No dummy measurements, eval or function calls
+are used. Measurement-dependent denominators are validated with actual inputs at
+runtime; creation must not reject a valid formula based on dummy values.
+
+Current language: known element measurements, finite nonnegative numeric literals,
+parentheses and binary + - * /. Expression limit 255 characters; AST limit 80
+nodes. Units m/m2/m3/nos must match dimensional analysis. Runtime inputs and final
+quantity remain finite, nonnegative and at most 1e12; result quantization remains
+0.0001. Existing behavior rejects unary operators. Constant folding does not prove
+all variable denominators nonzero; runtime evaluation still checks them.
+
+Exact commands from backend and real output:
+
+```text
+.\.venv312\Scripts\python.exe -m pytest tests/test_rules_cost.py tests/test_costing_router.py -q
+26 passed, 1 warning in 1.26s
+
+# Initial new-test run:
+.\.venv312\Scripts\python.exe -m pytest tests/test_formula_safety.py -q
+7 failed, 19 passed, 1 warning in 1.52s
+# One test was wrong: its complexity expression exceeded the Pydantic length limit.
+# Shortened it to stay below 255 characters while exceeding 80 AST nodes.
+
+# Corrected tests, before implementation:
+.\.venv312\Scripts\python.exe -m pytest tests/test_formula_safety.py -q --tb=no
+6 failed, 20 passed, 1 warning in 1.18s
+# Failures: length / 0, length / (2 - 2), length / (1 / 0), each at creation and AST validation.
+
+# After implementation:
+.\.venv312\Scripts\python.exe -m pytest tests/test_formula_safety.py tests/test_rules_cost.py tests/test_costing_router.py -q
+52 passed, 1 warning in 2.18s
+
+.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py --collect-only -q
+8 tests collected in 0.03s
+```
+
+All warnings are the existing Starlette TestClient/httpx deprecation.
+Root `git diff --check` exited 0; LF/CRLF conversion warnings only.
+New creation tests use disposable DBs, catch HTTP 422, commit and reopen, then
+assert no templates/rules were saved. Runtime guard includes the independent
+calculation 4 / (4 / 2 - 1) = 4; equal actual dimensions reject division by zero.
+Invalid negative/boolean/NaN/infinite/oversized measurements are covered.
+
+Focused formula-safety acceptance met; no remaining focused failures. Six new HTTP
+cases collected but not executed in sandbox. Post-change full suite and HTTP
+execution pending user terminal. Overall Step 7, browser and fresh-install proof
+remain outstanding. STOPPED before openings slice.
+
+User commands from backend:
+
+```powershell
+.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py -q
+.\.venv312\Scripts\python.exe -m pytest
+```
+
+Files changed for slice 4: backend/app/services/boq_engine/formulas.py,
+backend/tests/test_formula_safety.py, backend/tests/test_costing_http.py,
+docs/reports/step7.md, PROJECT_STATUS.md. These docs also include the preceding
+user-supplied slice 3 results. Preexisting tracked bytecode is excluded.
+Suggested commit: `Step 7: reject constant zero divisors in BOQ formulas`.

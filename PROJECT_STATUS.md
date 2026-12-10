@@ -291,13 +291,41 @@ READY FOR REVIEW: Step 5.
   templates/config/versions/list/read/diff persistence, owner isolation and route
   registration/auth. No calculation/detection changes, stubs or mocks.
 - HTTP command collected only: `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py --collect-only -q`
-  returned `2 tests collected in 0.03s`; HTTP execution and full pytest pending user
-  terminal. Existing Starlette warning retained. Baseline user 129-pass evidence
-  does not establish post-change full-suite success.
-- Slice 3 synchronous acceptance met; HTTP/full-suite evidence outstanding.
+  returned `2 tests collected in 0.03s`. User subsequently ran from backend:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py -q`
+  => `2 passed, 1 warning in 0.69s`; `.\.venv312\Scripts\python.exe -m pytest`
+  => `143 passed, 1 warning in 29.02s` (143 collected, Python 3.12.10).
+  Zero failures/xfails; existing Starlette warning retained. User-run evidence,
+  not a sandbox execution. Supersedes the 129-pass baseline for this slice.
+- Slice 3 synchronous, HTTP and full-suite acceptance met; ready for user commit.
   No application startup, production DB access, dependencies or frontend work.
 - Changed: backend/app/routers/costing.py, backend/tests/test_costing_router.py,
   backend/tests/test_costing_http.py, docs/reports/step7.md, PROJECT_STATUS.md.
 - Suggested commit: `Step 7: persist seeded costing templates across requests`.
 - STOPPED before remaining Step 7 slices. Fresh-venv install and overall Step 7
   gates remain outstanding; exact evidence/commands are in docs/reports/step7.md.
+
+## Step 7 slice 4 — formula safety checkpoint
+
+- Branch feat/rules-cost confirmed read-only; slice 3 commit 494c7b7 observed.
+  User 143-pass full suite is baseline, not evidence for this change.
+- Tests first: initial 7 failures included an incorrectly oversized complexity
+  test. Corrected it before implementation: 6 failed, 20 passed, 1 warning in
+  1.18s. Constant-zero division was accepted at creation and AST validation.
+- Fixed by folding numeric-only subtrees in the AST/dimension walk and rejecting
+  constant zero divisors. No dummy measurement evaluation; runtime variable
+  denominators still checked with actual inputs. Existing injection guards pass.
+- Backend final command:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_formula_safety.py tests/test_rules_cost.py tests/test_costing_router.py -q`
+  => `52 passed, 1 warning in 2.18s`. Disposable DB creation tests confirm 422 and
+  zero persisted templates/rules; runtime measurements and dimension guards pass.
+- HTTP collected only: `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py --collect-only -q`
+  => `8 tests collected in 0.03s`. User HTTP/full-suite execution PENDING.
+  Existing Starlette TestClient/httpx warning retained.
+- Focused slice 4 acceptance met, full-suite gate pending. Changed:
+  backend/app/services/boq_engine/formulas.py, backend/tests/test_formula_safety.py,
+  backend/tests/test_costing_http.py, docs/reports/step7.md, PROJECT_STATUS.md.
+- Suggested commit: `Step 7: reject constant zero divisors in BOQ formulas`.
+- No Git writes, production DB access, application startup, dependencies,
+  frontend or opening/cost/version service changes. STOPPED before openings.
+  Overall Step 7/fresh-install/browser gates remain outstanding.

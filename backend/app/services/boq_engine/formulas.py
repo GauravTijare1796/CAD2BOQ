@@ -32,20 +32,37 @@ def validate_formula(expression, unit, names=None):
 
     def dimension(node):
         if isinstance(node, ast.Name) and node.id in DIMENSIONS and (names is None or node.id in names):
-            return DIMENSIONS[node.id]
+            return DIMENSIONS[node.id], None
         if isinstance(node, ast.Constant) and type(node.value) in (int, float):
-            number(node.value)
-            return 0
+            return 0, number(node.value)
         if isinstance(node, ast.BinOp) and type(node.op) in (ast.Add, ast.Sub, ast.Mult, ast.Div):
-            left, right = dimension(node.left), dimension(node.right)
+            left, left_value = dimension(node.left)
+            right, right_value = dimension(node.right)
             if isinstance(node.op, (ast.Add, ast.Sub)):
                 if left != right:
                     raise ValueError('Cannot add/subtract different dimensions')
-                return left
-            return left + right if isinstance(node.op, ast.Mult) else left - right
+                output_dimension = left
+            else:
+                output_dimension = left + right if isinstance(node.op, ast.Mult) else left - right
+            # Fold only numeric AST subtrees, after allow-list validation. Never
+            # substitute dummy measurements: a valid denominator may be zero for
+            # dummy values and nonzero for the drawing's actual dimensions.
+            if isinstance(node.op, ast.Div) and right_value == 0:
+                raise ValueError('Constant division by zero is not allowed')
+            value = None
+            if left_value is not None and right_value is not None:
+                if isinstance(node.op, ast.Add):
+                    value = left_value + right_value
+                elif isinstance(node.op, ast.Sub):
+                    value = left_value - right_value
+                elif isinstance(node.op, ast.Mult):
+                    value = left_value * right_value
+                else:
+                    value = left_value / right_value
+            return output_dimension, value
         raise ValueError('Only measurements, numeric constants and + - * / are allowed')
 
-    if dimension(tree.body) != UNITS[unit]:
+    if dimension(tree.body)[0] != UNITS[unit]:
         raise ValueError('Formula dimension does not match output unit')
     return tree
 
