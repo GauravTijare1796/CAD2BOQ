@@ -142,3 +142,73 @@ docs/SQLITE_UPGRADE.md, docs/reports/step7.md, PROJECT_STATUS.md.
 Suggested commit: `Step 7: preserve legacy SQLite data during rules schema upgrade`.
 Stopped before slice 3; its router and registration already exist in the baseline,
 so subsequent work must assess their real persistence/coverage before changing them.
+
+## Slice 3 — costing router persistence
+
+Branch observed read-only: feat/rules-cost; slice 2 commit aa4d595 observed.
+Read PROJECT_STATUS.md first, AGENTS.md, plan and Step 7 prompt. Router creation
+and main.py registration already existed in the baseline. No need to recreate
+them. Baseline full suite is the user's 129-pass result, not a sandbox rerun.
+
+New tests first exposed a real transaction defect: listing default templates
+flushed their inserts but never committed. Closing the request session rolled
+them back, leaving returned template IDs unusable in subsequent requests. Added
+the commit in the router's existing seed-on-list workflow. Arithmetic/detection
+and version services are unchanged; no stubs, mocks or dependencies added.
+
+Synchronous tests invoke registered handlers using real disposable SQLite files
+and close/reopen sessions between requests. They cover default seed durability
+and repeat listing, custom template/rules, saved config/stale flag, version creation,
+list/read/diff across sessions, and rejection of foreign drawings/templates.
+OpenAPI assertions check authenticated registration of all eight operations.
+Hand expectation: 4 * 3 * .23 = 2.76 m3, at 100 = 276.00; changed rate 0 = 0.00.
+Persistence tests passed immediately except the default-seed regression; they
+document existing behavior rather than claiming additional defects fixed.
+
+Exact backend commands and real output:
+
+```text
+.\.venv312\Scripts\python.exe -m pytest tests/test_rules_cost.py -q
+14 passed, 1 warning in 0.28s
+
+# New tests before implementation:
+.\.venv312\Scripts\python.exe -m pytest tests/test_costing_router.py -q
+FAILED tests/test_costing_router.py::test_default_templates_persist_without_a_later_write
+AssertionError: Listing must persist the default before request session closes
+assert 0 == 1
+1 failed, 11 passed, 1 warning in 1.26s
+
+# After implementation:
+.\.venv312\Scripts\python.exe -m pytest tests/test_costing_router.py tests/test_rules_cost.py tests/test_step7_schema_upgrade.py tests/test_auth_unit.py -q
+33 passed, 1 warning in 2.02s
+
+.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py --collect-only -q
+tests/test_costing_http.py::test_http_default_templates_and_versions_persist
+tests/test_costing_http.py::test_http_costing_requires_auth_and_owner
+2 tests collected in 0.03s
+```
+
+Warnings are the existing Starlette TestClient/httpx deprecation.
+Root `git diff --check` exited 0, with only an LF/CRLF conversion warning.
+No Git writes, application startup, production database access or frontend work.
+
+Acceptance: registered router and DB persistence verified synchronously; no
+remaining focused failures. HTTP tests are collected ONLY, not executed in the
+sandbox. They exercise all eight HTTP operations, fresh-request persistence,
+anonymous 401s and foreign-drawing 404s. User execution and post-change full suite
+remain pending. No live/browser checks or overall Step 7 completion claimed.
+Fresh-install reproducibility remains outstanding from slice 1.
+
+Run from backend in user terminal:
+
+```powershell
+.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py -q
+.\.venv312\Scripts\python.exe -m pytest
+```
+
+Files changed: backend/app/routers/costing.py, backend/tests/test_costing_router.py,
+backend/tests/test_costing_http.py, docs/reports/step7.md, PROJECT_STATUS.md.
+main.py already registered the router; unchanged. Preexisting tracked bytecode
+changes are excluded. Suggested commit:
+`Step 7: persist seeded costing templates across requests`.
+STOPPED before formula-safety/openings/cost/version/Excel follow-up slices.

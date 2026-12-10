@@ -35,6 +35,8 @@ def _validate_rules(rules):
 def templates(drawing_id: int, db: Session, user: User):
     """List all templates owned by the user; seed the default if none exist."""
     seed_template(db, user.id)
+    # The request session closes after this response; flush alone loses the seed.
+    db.commit()
     rows = db.query(BOQTemplate).filter_by(owner_id=user.id).all()
     return [
         {

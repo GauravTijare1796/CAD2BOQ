@@ -278,3 +278,26 @@ READY FOR REVIEW: Step 5.
 - Suggested commit: `Step 7: preserve legacy SQLite data during rules schema upgrade`.
 - STOPPED before slice 3. Router/registration already exist in baseline; next slice
   should assess real endpoint persistence and coverage rather than recreate them.
+
+## Step 7 slice 3 checkpoint
+
+- feat/rules-cost confirmed read-only; slice 2 commit aa4d595 observed. Router and
+  main.py registration already existed. No Git writes or registration rewrite.
+- Tests first found default templates disappeared after request session close:
+  `1 failed, 11 passed, 1 warning in 1.26s`. Fixed missing commit after seed-on-list.
+- Final backend synchronous command:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_router.py tests/test_rules_cost.py tests/test_step7_schema_upgrade.py tests/test_auth_unit.py -q`
+  returned `33 passed, 1 warning in 2.02s`. Real disposable SQLite sessions verify
+  templates/config/versions/list/read/diff persistence, owner isolation and route
+  registration/auth. No calculation/detection changes, stubs or mocks.
+- HTTP command collected only: `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py --collect-only -q`
+  returned `2 tests collected in 0.03s`; HTTP execution and full pytest pending user
+  terminal. Existing Starlette warning retained. Baseline user 129-pass evidence
+  does not establish post-change full-suite success.
+- Slice 3 synchronous acceptance met; HTTP/full-suite evidence outstanding.
+  No application startup, production DB access, dependencies or frontend work.
+- Changed: backend/app/routers/costing.py, backend/tests/test_costing_router.py,
+  backend/tests/test_costing_http.py, docs/reports/step7.md, PROJECT_STATUS.md.
+- Suggested commit: `Step 7: persist seeded costing templates across requests`.
+- STOPPED before remaining Step 7 slices. Fresh-venv install and overall Step 7
+  gates remain outstanding; exact evidence/commands are in docs/reports/step7.md.
