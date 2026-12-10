@@ -45,7 +45,7 @@ class BOQGenerator:
         self.rules = rules or DEFAULT_BOQ_RULES
     
     def generate(self, drawing_id: int, elements: List[Element], 
-                 db: Session) -> List[BOQItem]:
+                 db: Session, *, commit: bool = True) -> List[BOQItem]:
         """Generate BOQ items from verified elements using deterministic rules."""
         # Clear existing BOQ items for this drawing
         db.query(BOQItem).filter(BOQItem.drawing_id == drawing_id).delete()
@@ -95,5 +95,8 @@ class BOQGenerator:
         
         drawing = db.get(Drawing, drawing_id)
         drawing.boq_stale = False
-        db.commit()
+        if commit:
+            db.commit()
+        else:
+            db.flush()
         return boq_items

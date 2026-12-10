@@ -10,7 +10,7 @@ Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 | 4 | Units, detection, viewer: D07 D08 D10 D11 + F1-F5 | MERGED (tag step4-units-detection; report limits retained) | 71 passed, 3 xfailed (user terminal) |
 | 5 | Auth, CORS, demo reset: D13 D14 D15 | MERGED (user: tag step5-auth-safety) | 103 passed, zero xfails (user terminal; viewer follow-up included) |
 | 6 | Benchmark + evaluation script | READY FOR REVIEW; synthetic gate met, real-data gate unmet | 113 passed, 1 warning in 29.21s (user terminal) |
-| 7 | Rules engine, rate table, cost, BOQ versions | TODO | |
+| 7 | Rules engine, rate table, cost, BOQ versions | IMPLEMENTED; browser acceptance pending | 216 passed, 1 warning in 35.64s (user terminal); 5 Node checks/build green |
 | 8 | Validation report, layer-mapping UI, geometry cleanup | TODO | |
 | 9 | PDF export, PostgreSQL, Docker | TODO | |
 | 10 | Optional: DWG (ODA), LightGBM layer classifier, image spike | TODO | |
@@ -320,12 +320,61 @@ READY FOR REVIEW: Step 5.
   => `52 passed, 1 warning in 2.18s`. Disposable DB creation tests confirm 422 and
   zero persisted templates/rules; runtime measurements and dimension guards pass.
 - HTTP collected only: `.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py --collect-only -q`
-  => `8 tests collected in 0.03s`. User HTTP/full-suite execution PENDING.
-  Existing Starlette TestClient/httpx warning retained.
-- Focused slice 4 acceptance met, full-suite gate pending. Changed:
+  => `8 tests collected in 0.03s`. User subsequently supplied full-suite command
+  (backend): `.\.venv312\Scripts\python.exe -m pytest` =>
+  `175 passed, 1 warning in 29.68s` (175 collected, Python 3.12.10).
+  All eight costing HTTP tests pass in that run; zero failures/xfails. No separate
+  narrow HTTP timing supplied. Existing Starlette warning retained. User-run
+  evidence, not a sandbox execution.
+- Focused, HTTP and full-suite slice 4 acceptance met; ready for commit. Changed:
   backend/app/services/boq_engine/formulas.py, backend/tests/test_formula_safety.py,
   backend/tests/test_costing_http.py, docs/reports/step7.md, PROJECT_STATUS.md.
 - Suggested commit: `Step 7: reject constant zero divisors in BOQ formulas`.
 - No Git writes, production DB access, application startup, dependencies,
   frontend or opening/cost/version service changes. STOPPED before openings.
   Overall Step 7/fresh-install/browser gates remain outstanding.
+
+## Step 7 combined completion checkpoint
+
+- User requested the rest of Step 7 in one pass, replacing stop-after-each-slice.
+  Stayed on feat/rules-cost; Git writes remain user-managed. No Step 8 work.
+- Remaining rules/rates/config validation, explicit opening guards, Decimal costs,
+  immutable snapshots/diff and selected-version Excel implemented. New BOQ UI
+  persists templates, rates, manual items, contingency and version selections.
+  SAMPLE RATES, source/date and assumptions are visible. UI displays stored
+  decimal values; it does not measure geometry or calculate quantities/totals.
+- Legacy generation now snapshots gross/uncosted results atomically. Current
+  export uses its stored version with existing stale/review gates; explicit
+  historical export remains available when current data is stale. Snapshot mode
+  is explicit, never chosen from a user template name.
+- Tests first found invalid saved inputs, duplicate/reserved keys, repeated-opening
+  counts, absent historical export, missing legacy snapshots, large Decimal total
+  failure, missing provenance diff, bulk-update bypass and delete/ID-reuse history
+  exposure. Each was demonstrated failing before its fix; evidence in step7.md.
+- SQLite no-update trigger installed for fresh and upgraded databases; ORM update
+  guard retained. Drawing deletion removes snapshots before ID reuse. Disposable
+  legacy upgrade remains idempotent. No production database opened.
+- Final backend command:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py tests/test_step7_schema_upgrade.py tests/test_rules_cost.py tests/test_formula_safety.py tests/test_costing_router.py tests/test_auth_unit.py tests/test_units_detection_unit.py tests/test_viewer_preferences.py -q --tb=short`
+  => `119 passed, 1 warning in 6.16s`. Existing Starlette warning retained.
+- HTTP collection: `12 tests collected in 0.05s`. Full collection only:
+  `.\.venv312\Scripts\python.exe -m pytest --collect-only -q | Select-Object -Last 3`
+  => `216 tests collected in 0.22s`. Neither is HTTP/full execution evidence.
+- Five frontend Node render checks PASS. `npm run build` exit 0, zero TypeScript
+  errors, 1642 modules, built in 4.33s. Exact commands/output and all 22 changed
+  source/test/doc paths: docs/reports/step7.md. Usage/limits and browser checklist:
+  docs/STEP7_RULES_COST.md. Plan and SQLite upgrade documentation updated.
+- User supplied post-completion backend command:
+  `.\.venv312\Scripts\python.exe -m pytest` =>
+  `216 passed, 1 warning in 35.64s` (216 collected, Python 3.12.10).
+  All 12 costing HTTP tests and legacy regression/gate tests pass; zero failures
+  or xfails. Existing Starlette warning retained. User-run evidence, not sandbox
+  execution; supersedes the 175-pass baseline. Automated Step 7 gates are green.
+- Live browser save/refresh/version/diff/download evidence remains PENDING.
+  Overall Step 7 is NOT marked DONE until browser acceptance. Fresh-venv install
+  proof also remains unverified from slice 1.
+- No dependencies added, Git writes, application server starts or production DB
+  access. Legacy detection/gross arithmetic unchanged; opening calculations are
+  deterministic quantity-engine logic. Straight-wall association limit retained.
+- Suggested commit after final green tests:
+  `Step 7: complete audited rules, costing and immutable BOQ workspace`.

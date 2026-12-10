@@ -76,3 +76,14 @@ in the fixture is 4 × 3 × 0.23 = 2.76 m3, at rate 100 = amount 276.
 Only disposable databases were upgraded during this validation. No cad2boq.db
 access or application startup was performed. User-supplied post-change full-suite
 result: `129 passed, 1 warning in 47.19s`; see `reports/step7.md` for evidence.
+
+### Step 7 completion: snapshot guard
+
+The helper installs the idempotent `boq_versions_no_update` BEFORE UPDATE trigger.
+Fresh SQLite table creation also installs it through an after_create DDL event.
+Existing version rows are retained unchanged. The trigger blocks ordinary and
+bulk SQL updates; the ORM before_update guard remains. Drawing deletion removes
+versions through the ORM cascade, preventing exposure if SQLite reuses its ID.
+No DELETE trigger, new columns or destructive rebuilds are required for this guard.
+Disposable upgrade/idempotence and bulk-update tests pass. User post-completion
+full-suite evidence: `216 passed, 1 warning in 35.64s` under Python 3.12.10.

@@ -52,6 +52,7 @@ class Drawing(Base):
     error_message = Column(Text, nullable=True)
     elements = relationship("Element", back_populates="drawing", cascade="all, delete-orphan")
     boq_items = relationship("BOQItem", back_populates="drawing", cascade="all, delete-orphan")
+    boq_versions = relationship("BOQVersion", cascade="all, delete-orphan")
 
     @property
     def viewer_preferences(self):
@@ -172,6 +173,11 @@ class BOQVersion(Base):
 
 
 from sqlalchemy import event
+from sqlalchemy import DDL
+from app.models.snapshot_guard import IMMUTABLE_VERSION_SQL
+
+event.listen(BOQVersion.__table__, 'after_create',
+             DDL(IMMUTABLE_VERSION_SQL).execute_if(dialect='sqlite'))
 
 
 @event.listens_for(BOQVersion, 'before_update')

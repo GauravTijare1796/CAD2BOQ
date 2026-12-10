@@ -1,15 +1,16 @@
 """Costing router: templates, per-drawing config, versioned BOQ generation."""
 import json
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.models import BOQTemplate, BOQRule, BOQVersion, User
-from app.schemas.costing import ConfigIn, TemplateIn
+from app.schemas.costing import ConfigIn, TemplateIn, VersionViewIn
 from app.services.auth import get_current_user
 from app.services.access import owned_drawing
-from app.services.boq_engine.formulas import validate_formula
+from app.services.boq_engine.configuration import validate_rules, validate_config
 from app.services.boq_engine.versions import (
-    seed_template, generate_version, version_diff, export_version, RULE_NAMES
+    seed_template, generate_version, version_diff, export_version
 )
 
 router = APIRouter(prefix='/drawings', tags=['costing'])
@@ -17,15 +18,10 @@ router = APIRouter(prefix='/drawings', tags=['costing'])
 
 def _validate_rules(rules):
     """Raise HTTPException 422 if any rule has an unsafe formula."""
-    for rule in rules:
-        try:
-            validate_formula(
-                rule.formula,
-                rule.unit,
-                RULE_NAMES.get(rule.element_type),
-            )
-        except ValueError as error:
-            raise HTTPException(status_code=422, detail=str(error))
+    try:
+        validate_rules([rule.model_dump() for rule in rules])
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 # ---------------------------------------------------------------------------
@@ -123,11 +119,22 @@ def read_config(
 def save_config(drawing_id: int, body: ConfigIn, db: Session, user: User):
     """Persist the BOQ config for a drawing and mark BOQ stale."""
     drawing = owned_drawing(db, drawing_id, user)
+    tmpl = None
     if body.template_id is not None:
         tmpl = db.query(BOQTemplate).filter_by(id=body.template_id, owner_id=user.id).first()
         if tmpl is None:
             raise HTTPException(status_code=404, detail='Template not found for this account')
-    drawing.boq_config_json = json.dumps(body.model_dump())
+    payload = body.model_dump()
+    try:
+        validate_config(payload, tmpl)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    # View selection is separate from quantity/rate configuration, and survives save.
+    previous = json.loads(drawing.boq_config_json) if drawing.boq_config_json else {}
+    for key in ('selected_version_id', 'compare_version_id'):
+        if key in previous:
+            payload[key] = previous[key]
+    drawing.boq_config_json = json.dumps(payload)
     drawing.boq_stale = True
     db.commit()
     return json.loads(drawing.boq_config_json)
@@ -184,6 +191,7 @@ def create_version(
     try:
         version = generate_version(db, drawing, user, config)
     except ValueError as error:
+        db.rollback()
         raise HTTPException(status_code=409, detail=str(error))
     return {'id': version.id, 'drawing_id': version.drawing_id, 'created_by': version.created_by}
 
@@ -216,3 +224,30 @@ def diff_versions(
     if before is None or after is None:
         raise HTTPException(status_code=404, detail='Version not found')
     return version_diff(json.loads(before.snapshot_json), json.loads(after.snapshot_json))
+
+
+@router.get('/{drawing_id}/boq-versions/{version_id}/excel')
+def version_excel(drawing_id: int, version_id: int,
+                  db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Historical artifact: reads only the authorized stored snapshot, even if stale."""
+    owned_drawing(db, drawing_id, user)
+    version = db.query(BOQVersion).filter_by(id=version_id, drawing_id=drawing_id).first()
+    if version is None:
+        raise HTTPException(status_code=404, detail='Version not found')
+    return StreamingResponse(export_version(version),
+        media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={'Content-Disposition':f'attachment; filename=BOQ_{drawing_id}_version_{version_id}.xlsx'})
+
+
+@router.patch('/{drawing_id}/boq-version-view')
+def save_version_view(drawing_id: int, body: VersionViewIn,
+                      db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, drawing_id, user)
+    for version_id in (body.selected_version_id, body.compare_version_id):
+        if version_id is not None and db.query(BOQVersion).filter_by(id=version_id, drawing_id=drawing_id).first() is None:
+            raise HTTPException(status_code=404, detail='Version not found')
+    payload = json.loads(drawing.boq_config_json) if drawing.boq_config_json else {}
+    payload.update(body.model_dump())
+    drawing.boq_config_json = json.dumps(payload)
+    db.commit()
+    return body.model_dump()

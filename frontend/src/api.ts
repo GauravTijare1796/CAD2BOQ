@@ -1,4 +1,5 @@
 import type { ViewerPreferences } from './types';
+import type { CostTemplate, CostConfig, CostSnapshot, VersionHeader, VersionDiff } from './types';
 import type { Account } from './AuthContext';
 import axios from 'axios';
 import type { Drawing, ElementListResponse, BOQResponse, TraceabilityResponse, Element } from './types';
@@ -62,6 +63,20 @@ export const apiClient = {
   generateBOQ: (drawingId: number) => api.post<BOQResponse>(`/drawings/${drawingId}/boq/generate`),
   getTraceability: (drawingId: number) => api.get<TraceabilityResponse>(`/drawings/${drawingId}/traceability`),
   exportExcel: (drawingId: number) => api.get(`/drawings/${drawingId}/export/excel`, { responseType: 'blob' }),
+  getCostTemplates: (id: number) => api.get<CostTemplate[]>(`/drawings/${id}/templates`),
+  createCostTemplate: (id: number, body: CostTemplate) => api.post<CostTemplate>(`/drawings/${id}/templates`, body),
+  getCostConfig: (id: number) => api.get<CostConfig>(`/drawings/${id}/boq-config`),
+  saveCostConfig: (id: number, body: CostConfig) => {
+    const { selected_version_id, compare_version_id, ...config } = body;
+    return api.put<CostConfig>(`/drawings/${id}/boq-config`, config);
+  },
+  getCostVersions: (id: number) => api.get<VersionHeader[]>(`/drawings/${id}/boq-versions`),
+  generateCostVersion: (id: number) => api.post<{id: number}>(`/drawings/${id}/boq-versions`),
+  getCostVersion: (id: number, version: number) => api.get<CostSnapshot>(`/drawings/${id}/boq-versions/${version}`),
+  getCostDiff: (id: number, version: number, before: number) => api.get<VersionDiff[]>(`/drawings/${id}/boq-versions/${version}/diff`, { params: { compare_to: before } }),
+  saveCostVersionView: (id: number, selected_version_id: number | null, compare_version_id: number | null) =>
+    api.patch(`/drawings/${id}/boq-version-view`, { selected_version_id, compare_version_id }),
+  exportCostVersion: (id: number, version: number) => api.get(`/drawings/${id}/boq-versions/${version}/excel`, { responseType: 'blob' }),
   
   // Demo
   resetDemo: () => api.post('/demo/reset'),

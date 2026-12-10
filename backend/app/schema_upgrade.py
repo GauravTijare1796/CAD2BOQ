@@ -50,3 +50,5 @@ def upgrade_sqlite_boq_stale(engine):
             model.__table__.create(connection, checkfirst=True)
             for index in model.__table__.indexes:
                 index.create(connection, checkfirst=True)
+        from app.models.snapshot_guard import IMMUTABLE_VERSION_SQL
+        connection.execute(text(IMMUTABLE_VERSION_SQL))

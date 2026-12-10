@@ -283,9 +283,19 @@ calculation 4 / (4 / 2 - 1) = 4; equal actual dimensions reject division by zero
 Invalid negative/boolean/NaN/infinite/oversized measurements are covered.
 
 Focused formula-safety acceptance met; no remaining focused failures. Six new HTTP
-cases collected but not executed in sandbox. Post-change full suite and HTTP
-execution pending user terminal. Overall Step 7, browser and fresh-install proof
-remain outstanding. STOPPED before openings slice.
+cases collected but not executed in sandbox. User subsequently supplied the
+post-change full-suite transcript from backend (Python 3.12.10):
+
+```text
+.\.venv312\Scripts\python.exe -m pytest
+175 passed, 1 warning in 29.68s
+```
+
+175 collected, zero failures/xfails; all eight test_costing_http.py cases pass in
+this run. No separate narrow HTTP timing was supplied or claimed. Existing
+Starlette warning remains. Full-suite and HTTP gates for slice 4 are met by
+user-run evidence, not a sandbox execution. Overall Step 7, browser and
+fresh-install proof remain outstanding. STOPPED before openings slice.
 
 User commands from backend:
 
@@ -299,3 +309,229 @@ backend/tests/test_formula_safety.py, backend/tests/test_costing_http.py,
 docs/reports/step7.md, PROJECT_STATUS.md. These docs also include the preceding
 user-supplied slice 3 results. Preexisting tracked bytecode is excluded.
 Suggested commit: `Step 7: reject constant zero divisors in BOQ formulas`.
+
+## Remaining Step 7 implementation — combined pass
+
+User explicitly requested completing the rest of Step 7 in one pass, superseding
+the earlier stop-after-each-slice workflow. Branch observed read-only as
+feat/rules-cost. Git writes remain user-managed; no branch/commit/merge/tag commands
+were run. The preceding 175-pass user transcript is baseline evidence only.
+No production DB opened and no application server started. All database work here
+uses disposable test files, including legacy schema and snapshot-trigger tests.
+
+### Final behavior
+
+- Templates validate formula safety, allowed measurements/units, rates and unique
+  non-reserved keys before persistence. Reserved summary/template/manual-* keys
+  cannot collide with diff/manual outputs. Numeric config inputs and rate keys
+  reject before saving. Generation revalidates stored rules and configuration.
+- Explicit opening associations use confirmed CAD units, checked wall placement,
+  positive dimensions, count 1 per symbol, sill height and overlap rejection.
+  Decimal opening-area accumulation avoids floating accumulation drift. Canonical
+  line direction, translated/rotated drawings and mm/cm/m/ft are covered. Missing
+  dimensions/nonfinite geometry stop with ValueError, not a server KeyError.
+  Detection and legacy gross quantity formulas remain unchanged.
+- Decimal costs preserve zero rates, per-line half-up rounding, category totals,
+  subtotal, optional user-entered manual items and 0–100% contingency. A 50-digit
+  local Decimal context supports totals at the documented input bounds.
+- Configured and legacy generation both save version snapshots. Legacy generation
+  and its snapshot now share one transaction. Legacy outputs remain clearly
+  gross/uncosted; snapshot mode is an explicit field, never inferred from a
+  user-entered template name. Configured regeneration uses its stored template.
+- SQLite's no-update trigger complements the ORM guard, blocking Core/bulk UPDATE.
+  Fresh creation and existing-schema upgrade install it idempotently. Drawing
+  deletion cascades versions, preventing orphan history exposure after SQLite ID
+  reuse (the new test explicitly proves reuse before checking absence).
+- Version list/read/diff and selected-version Excel are authenticated and scoped
+  to the drawing. Diff includes rate-source/date provenance even if quantities
+  do not change. Version/compare selection persists separately and does not make
+  quantities stale. New generation selects its newly saved version.
+- Both generic current and selected historical Excel export use stored versions.
+  Generic current export retains review/unit/stale gates. Explicit historical
+  export remains available after current data becomes stale and identifies the
+  selected version. Old Step 6 data without a snapshot needs regeneration first.
+- New BOQ workspace provides template copies/formulas/source/date, editable rates,
+  opening association selectors, manual-item drafts, contingency, real Save and
+  Generate actions, stored version selection/diff/trace and Excel download.
+  Reload reads all saved state from the database. Unsaved drafts are labelled.
+  SAMPLE RATES and assumed-dimension warnings remain visible. Decimal snapshot
+  values are displayed exactly; the UI does not calculate BOQ quantities/totals.
+
+### Tests first and measured commands
+
+All backend commands below ran in backend with Python 3.12.10. Every warning was
+the existing Starlette TestClient/httpx deprecation; no dependency was added.
+
+```text
+# Baseline before remaining changes:
+.\.venv312\Scripts\python.exe -m pytest tests/test_formula_safety.py tests/test_rules_cost.py tests/test_costing_router.py tests/test_step7_schema_upgrade.py -q
+54 passed, 1 warning in 3.38s
+
+# Initial remaining-work regression tests, before implementation:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py -q --tb=short
+12 failed, 9 passed, 1 warning in 1.52s
+# Failures: invalid saved config/rates, duplicate keys, opening count, missing historical Excel handler.
+
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py tests/test_rules_cost.py tests/test_costing_router.py tests/test_formula_safety.py -q --tb=short
+73 passed, 1 warning in 3.12s
+
+# Additional regression before legacy snapshot fix:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py::test_legacy_generation_also_creates_a_stored_snapshot -q --tb=short
+1 failed, 1 warning in 0.61s
+# current_boq_version_id was None.
+
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py tests/test_rules_cost.py tests/test_costing_router.py tests/test_formula_safety.py tests/test_step7_schema_upgrade.py -q --tb=short
+76 passed, 1 warning in 3.53s
+
+# Added large-total and provenance diff regressions before their fixes:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py -q --tb=short
+2 failed, 22 passed, 1 warning in 1.69s
+# Decimal InvalidOperation on large subtotal; template source changes missing from diff.
+
+# Bulk-update regression before DB trigger:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py::test_snapshot_cannot_be_overwritten_via_bulk_sql -q --tb=short
+1 failed, 1 warning in 0.63s
+# Bulk SQL bypassed ORM guard.
+
+# Drawing lifetime regression before cascade:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py::test_deleting_drawing_removes_versions_before_sqlite_reuses_its_id -q --tb=short
+1 failed, 1 warning in 0.64s
+# An old version survived after a replacement drawing reused its ID.
+
+# Reserved-key regressions before rejection:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py -q --tb=short
+3 failed, 33 passed, 1 warning in 2.37s
+
+# Snapshot-mode regression before explicit mode field:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py::test_user_template_name_cannot_change_snapshot_mode_or_export_types -q --tb=short
+1 failed, 1 warning in 1.11s
+# A user template name could select legacy export mode; fixed with explicit snapshot mode.
+
+# Final focused run after all source changes:
+.\.venv312\Scripts\python.exe -m pytest tests/test_step7_completion.py tests/test_step7_schema_upgrade.py tests/test_rules_cost.py tests/test_formula_safety.py tests/test_costing_router.py tests/test_auth_unit.py tests/test_units_detection_unit.py tests/test_viewer_preferences.py -q --tb=short
+119 passed, 1 warning in 6.16s
+
+# HTTP collection only, not execution:
+.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py --collect-only -q
+12 tests collected in 0.05s
+
+# Full collection only, not a full-suite pass:
+.\.venv312\Scripts\python.exe -m pytest --collect-only -q | Select-Object -Last 3
+216 tests collected in 0.22s
+```
+
+The eight-file focused command was also run at intermediate checkpoints as new
+regressions were added/fixed: 106 passed in 4.70s, 107 in 4.75s, 113 in 4.68s,
+114 in 5.40s and 118 in 5.49s, each with the same one warning. The final 119-pass
+result above supersedes those checkpoints.
+
+Independent all-default-rules fixture: masonry 3.3741 m3, plaster/paint each
+29.34 m2, doors/windows each 1, flooring 6 m2. Sample-rate subtotal 43533.40,
+5% contingency 2176.67, grand total 45710.07 INR. No expected value is obtained
+from the app under test. Historical workbook tests compare every configured line
+cell, each category/summary value and every decoded trace against stored JSON
+after live rates, name, measurements and projection rows change. Literal string
+cells reject Excel formula interpretation. Existing snapshot edit guard remains.
+
+Frontend tests first and real output (frontend directory):
+
+```text
+node scripts/test_boq_workspace.cjs
+# Before implementation: exit 1, Cannot find module '../src/components/BOQWorkspace.tsx'.
+
+# After implementation, final frontend verification:
+node scripts/test_boq_workspace.cjs
+PASS: real BOQ config/template controls and exact stored-version quantity/rate/totals render.
+node scripts/test_step4.cjs
+PASS: measurement units/provenance, Rule match score, INSERT child, circle, arc and upright text server rendering.
+node scripts/test_viewer_controls.cjs
+PASS: accessible zoom/fit/theme controls, quiet defaults, selected-label priority and collision-free dense labels.
+node scripts/test_viewer_transform.cjs
+PASS: rendered CAD origin stays in viewport; offset bounds reflect correctly; zoom keeps the viewport centre.
+node scripts/test_upload_usability.cjs
+PASS: upload form grows without clipping, explicit upload/name controls, file validation and always-visible drawing actions.
+npm run build
+> tsc -b && vite build
+vite v5.4.21 building for production...
+1642 modules transformed.
+dist/index.html                   0.49 kB | gzip: 0.33 kB
+dist/assets/index-BlGlb6PX.css   27.48 kB | gzip: 5.55 kB
+dist/assets/index-BDeY0ISS.js   318.38 kB | gzip: 98.98 kB
+built in 4.33s
+```
+
+Build exit 0, zero TypeScript errors. An earlier initial UI build also passed in
+4.08s (1642 modules); final build above supersedes it. Render checks invoke real
+components without hook/API mocks. They do not establish browser interaction.
+`git diff --check` exited 0 with only LF/CRLF conversion warnings at the checkpoint.
+
+### Acceptance and remaining execution
+
+| Gate | Evidence / status |
+| --- | --- |
+| Formula injection/dimension safety | PASS: prior user HTTP evidence plus current focused guards |
+| Opening deductions and multiple outputs | PASS: independent net/gross and six-rule fixture, units/rotations/overlap guards |
+| Rates, zero, rounding, category totals, manual items, contingency | PASS: focused arithmetic/persistence tests |
+| Immutable history and diff | PASS: fresh-session snapshots, bulk-update trigger, delete/reuse guard, provenance diff |
+| Excel equals selected stored version | PASS: all line/summary/trace values synchronously, plus user full-suite HTTP export test |
+| Fresh/current schema upgrade | PASS: disposable Step 6 schema, full current columns, repeated upgrade including trigger |
+| Frontend build / rendered controls | PASS: five Node checks and build exit 0 |
+| Post-completion full pytest | PASS: user terminal, 216 passed, 1 warning in 35.64s |
+| Live saved templates/rates/version selection after reload | PENDING browser interaction evidence; DB reload tests are green |
+| Download/open workbook in browser | PENDING; synchronous workbook equality is established |
+| Fresh requirements installation | Still unverified: earlier sandbox fastapi install failed; existing installed pin matches |
+
+Run from backend in user terminal (do not use the sandbox for TestClient/asyncio):
+
+```powershell
+.\.venv312\Scripts\python.exe -m pytest tests/test_costing_http.py tests/test_verification_gate.py tests/test_core_regression.py -q
+.\.venv312\Scripts\python.exe -m pytest
+```
+
+User subsequently supplied post-completion full-suite output from backend:
+
+```text
+.\.venv312\Scripts\python.exe -m pytest
+216 passed, 1 warning in 35.64s
+```
+
+Python 3.12.10; 216 collected; zero failures and zero xfails. All 12 costing HTTP
+tests, core regressions, verification gates and known-defect guards passed in this
+run. Existing Starlette TestClient/httpx warning retained. This is user-run evidence,
+not a sandbox execution; no separate narrow HTTP timing supplied or required.
+No known failing tests remain. Browser checklist and documented limits are in
+docs/STEP7_RULES_COST.md. Step 7 is IMPLEMENTED and automated checks are green;
+browser acceptance remains pending. Not marked DONE or merged/tagged. No Step 8.
+
+### Files changed in the combined completion pass
+
+```text
+backend/app/models/models.py
+backend/app/models/snapshot_guard.py (new)
+backend/app/routers/boq.py
+backend/app/routers/costing.py
+backend/app/schema_upgrade.py
+backend/app/schemas/costing.py
+backend/app/services/boq_engine/configuration.py (new)
+backend/app/services/boq_engine/rules.py
+backend/app/services/boq_engine/versions.py
+backend/app/services/quantity_engine/openings.py
+backend/tests/test_costing_http.py
+backend/tests/test_step7_completion.py (new)
+frontend/scripts/test_boq_workspace.cjs (new)
+frontend/src/api.ts
+frontend/src/components/BOQWorkspace.tsx (new)
+frontend/src/pages/BOQView.tsx
+frontend/src/types.ts
+docs/PLAN.md
+docs/SQLITE_UPGRADE.md
+docs/STEP7_RULES_COST.md (new)
+docs/reports/step7.md
+PROJECT_STATUS.md
+```
+
+The report/status also retain the last user-supplied slice 4 result. Requirements
+and main.py already had the needed dependency/registration; unchanged in this pass.
+Preexisting tracked Python 3.14 bytecode changes must be excluded from commits.
+Suggested commit once final tests pass:
+`Step 7: complete audited rules, costing and immutable BOQ workspace`.

@@ -2,7 +2,7 @@
 import io
 import json
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, localcontext
 from openpyxl import Workbook
 from app.models.models import BOQTemplate, BOQRule, BOQVersion, BOQItem, AuditLog
 from app.services.boq_engine.formulas import number, validate_formula, evaluate_formula
@@ -25,8 +25,8 @@ def validate_rule(rule):
     if rule['element_type'] not in RULE_NAMES:
         raise ValueError('Unknown element type')
     validate_formula(rule['formula'], rule['unit'], RULE_NAMES[rule['element_type']])
-    # Check divisions/constant failures at creation with finite representative inputs.
-    evaluate_formula(rule['formula'], {key: 1 for key in RULE_NAMES[rule['element_type']]}, rule['unit'])
+    # Constant-zero divisors are checked in the AST. Actual variable divisors are
+    # checked at evaluation; dummy measurements would reject some valid formulas.
     number(rule['rate'])
 
 
@@ -42,6 +42,14 @@ def seed_template(db, owner_id):
 
 
 def cost_summary(rows, contingency_percent):
+    # Up to 140 configured lines can each contain a 1e12 quantity and rate.
+    # Their sum plus two decimal places exceeds the default 28-digit context.
+    with localcontext() as context:
+        context.prec = 50
+        return _cost_summary(rows, contingency_percent)
+
+
+def _cost_summary(rows, contingency_percent):
     categories = {}
     for row in rows:
         qty, rate = number(row['quantity']), number(row['rate'])
@@ -58,16 +66,16 @@ def cost_summary(rows, contingency_percent):
 def trace(element, expression, inputs, quantity):
     return {'element_id': element.element_id, 'source_entity_id': element.source_entity_id,
             'source_entity_type': element.source_entity_type, 'layer': element.layer,
-            'verification_status': element.verification_status, 'measurements': element.measurements,
+            'verification_status': element.verification_status, 'detection_method':element.detection_method, 'measurements': element.measurements,
             'properties': element.properties, 'geometry': element.geometry,
             'formula': expression, 'inputs': inputs, 'quantity': str(quantity)}
 
 
-def save_snapshot(db, drawing, actor, rows, summary, template, config):
+def save_snapshot(db, drawing, actor, rows, summary, template, config, *, legacy=False):
     version = BOQVersion(drawing_id=drawing.id, created_by=actor,
-        snapshot_json=json.dumps({'schema_version': 1, 'drawing_id': drawing.id, 'drawing_name': drawing.name,
+        snapshot_json=json.dumps({'schema_version': 1, 'mode':'legacy_gross' if legacy else 'configured', 'drawing_id': drawing.id, 'drawing_name': drawing.name,
             'filename': drawing.filename, 'unit': drawing.unit, 'unit_source': drawing.unit_source,
-            'rate_label': SAMPLE_LABEL, 'template': template, 'config': config, 'items': rows,
+            'rate_label': ('UNCOSTED LEGACY - gross quantities; no opening deduction' if legacy else SAMPLE_LABEL), 'template': template, 'config': config, 'items': rows,
             'summary': summary}, allow_nan=False, sort_keys=True))
     db.add(version); db.flush()
     drawing.current_boq_version_id = version.id
@@ -78,6 +86,7 @@ def save_snapshot(db, drawing, actor, rows, summary, template, config):
 
 
 def generate_version(db, drawing, owner, config):
+    from app.services.boq_engine.configuration import validate_rules, validate_config
     from app.services.boq_engine.workflow import review_conflict
     conflict = review_conflict(drawing)
     if conflict:
@@ -85,6 +94,8 @@ def generate_version(db, drawing, owner, config):
     template = db.query(BOQTemplate).filter_by(id=config['template_id'], owner_id=owner.id).first()
     if template is None:
         raise ValueError('Template not found for this account')
+    validate_rules([{k: getattr(r,k) for k in ('key','element_type','formula','unit','rate')} for r in template.rules])
+    validate_config(config, template)
     rates = config.get('rates', {})
     if set(rates) - {r.key for r in template.rules}:
         raise ValueError('Rate key not found in template')
@@ -129,6 +140,7 @@ def generate_version(db, drawing, owner, config):
             quantity=float(row['quantity']), rate=float(row['rate']), amount=float(row['amount']),
             source_element_ids=json.dumps(row['source_element_ids']), trace_json=json.dumps(row['traces'])))
     version = save_snapshot(db, drawing, owner.username, rows, summary, metadata, config)
+    config = dict(config, selected_version_id=version.id)
     drawing.boq_config_json = json.dumps(config)
     db.commit()
     return version
@@ -146,7 +158,7 @@ def snapshot_legacy(db, drawing, items, elements, actor):
             'category': 'Legacy gross', 'rule_id': None, 'calc_status': 'uncosted', 'traces': traces})
     summary = cost_summary(rows, '0')
     return save_snapshot(db, drawing, actor, rows, summary, {'name':'Legacy gross quantities (uncosted)',
-        'source':'Existing deterministic gross rules; no opening deduction', 'source_date':'2026-12-10'}, {})
+        'source':'Existing deterministic gross rules; no opening deduction', 'source_date':'2026-12-10'}, {}, legacy=True)
 
 
 def version_diff(before, after):
@@ -160,6 +172,11 @@ def version_diff(before, after):
             result.append({'key': key, 'status': 'added' if key not in left else 'removed' if key not in right else 'changed', 'changes': changes})
     if before['summary'] != after['summary']:
         result.append({'key':'summary', 'status':'changed', 'changes': {'summary': {'before':before['summary'], 'after':after['summary']}}})
+    metadata = {key: {'before':before.get('template',{}).get(key), 'after':after.get('template',{}).get(key)}
+        for key in ('id','name','source','source_date')
+        if before.get('template',{}).get(key) != after.get('template',{}).get(key)}
+    if metadata:
+        result.append({'key':'template','status':'changed','changes':metadata})
     return result
 
 
@@ -171,6 +188,7 @@ def literal(cell, value):
 
 def export_version(version):
     snapshot = json.loads(version.snapshot_json)
+    legacy = snapshot.get('mode') == 'legacy_gross'
     wb = Workbook(); sheet = wb.active; sheet.title = 'Bill of Quantities'
     for cell, value in [('A1', f"Bill of Quantities - {snapshot['drawing_name']}"),
                         ('A2', f"Version {version.id} | {snapshot['rate_label']}"),
@@ -180,17 +198,29 @@ def export_version(version):
         literal(sheet.cell(4,col), title)
     for index, row in enumerate(snapshot['items'], 5):
         for col, key in enumerate(['sr_no','description','unit','quantity','rate','amount','category','formula','calc_status'], 1):
-            literal(sheet.cell(index,col), row[key])
+            value = float(row[key]) if legacy and key == 'quantity' else row[key]
+            literal(sheet.cell(index,col), value)
     index = 6+len(snapshot['items'])
     for key, value in snapshot['summary']['categories'].items():
         literal(sheet.cell(index,2), f'Category: {key}'); literal(sheet.cell(index,6), value); index += 1
     for key in ('subtotal','contingency_percent','contingency','grand_total'):
         literal(sheet.cell(index,2), key); literal(sheet.cell(index,6), snapshot['summary'][key]); index += 1
     trace_sheet = wb.create_sheet('Traceability')
-    trace_sheet.append(['Line key', 'Element ID', 'Source DXF handle', 'Trace (measurements, inputs, formula, provenance)'])
+    if legacy:
+        trace_sheet.cell(1,1,'Stored legacy traceability')
+        for col,value in enumerate(['Element ID','Type','DXF Handle','DXF Entity Type','Layer','Detection Method','Verification','Formula','Inputs','Quantity + Unit'],1):
+            literal(trace_sheet.cell(4,col),value)
+    else:
+        trace_sheet.append(['Line key', 'Element ID', 'Source DXF handle', 'Trace (measurements, inputs, formula, provenance)'])
     for row in snapshot['items']:
         for entry in row['traces']:
-            values = [row['key'], entry.get('element_id', 'manual'), entry.get('source_entity_id'), json.dumps(entry, ensure_ascii=False)]
+            if legacy:
+                values = [entry.get('element_id'),row['element_type'],entry.get('source_entity_id'),
+                    entry.get('source_entity_type'),entry.get('layer'),entry.get('detection_method'),
+                    entry.get('verification_status'),entry.get('formula'),json.dumps(entry.get('inputs',{})),
+                    f"{entry.get('quantity')} {row['unit']}"]
+            else:
+                values = [row['key'], entry.get('element_id', 'manual'), entry.get('source_entity_id'), json.dumps(entry, ensure_ascii=False)]
             for col, value in enumerate(values,1):
                 literal(trace_sheet.cell(trace_sheet.max_row+1 if col == 1 else trace_sheet.max_row,col), value)
     for ws in wb:

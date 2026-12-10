@@ -37,3 +37,9 @@ class ConfigIn(BaseModel):
     rates: dict[str, str] = Field(default_factory=dict, max_length=40)
     manual_items: list[ManualIn] = Field(default_factory=list, max_length=100)
     contingency_percent: str = '0'
+
+
+class VersionViewIn(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    selected_version_id: int | None = None
+    compare_version_id: int | None = None
