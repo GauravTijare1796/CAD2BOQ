@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import init_db
-from app.routers import health, drawings, elements, boq, demo, auth
+from app.routers import health, drawings, elements, boq, demo, auth, costing
 
 app = FastAPI(title=settings.APP_NAME)
 
@@ -21,6 +21,7 @@ app.include_router(drawings.router, prefix="/api")
 app.include_router(elements.router, prefix="/api")
 app.include_router(boq.router, prefix="/api")
 app.include_router(demo.router, prefix="/api")
+app.include_router(costing.router, prefix="/api")
 
 @app.on_event("startup")
 def startup_event():

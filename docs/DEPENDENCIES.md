@@ -23,6 +23,14 @@ Starlette emits an existing TestClient/httpx deprecation warning. No package was
 added to hide it. These are observed environment versions, not a new lockfile.
 
 
+## Step 7 additions
+
+Installed by the user in backend/.venv312; declared in backend/requirements.txt.
+
+| Package | Installed version | Reason |
+| --- | --- | --- |
+| simpleeval | 1.0.3 | Safe arithmetic expression evaluation for user-defined BOQ formulas; prevents code injection in formula engine |
+
 ## Step 5 additions
 
 Installed by the user in backend/.venv312; no network/package-download tool was

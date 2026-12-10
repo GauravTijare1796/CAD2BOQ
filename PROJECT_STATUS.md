@@ -213,3 +213,18 @@ READY FOR REVIEW: Step 5.
 - READY FOR REVIEW: Step 6. Step 7 not started. Do not stage preexisting tracked
   Python 3.14 bytecode. Suggested commit:
   Step 6: add reproducible geometry benchmark and evaluation
+
+### Working-tree check - 2026-12-10
+
+- Read-only review found partial Step 7 work: models.py plus new costing schemas,
+  formula/version/opening services and test_rules_cost.py. Step 7 is INCOMPLETE.
+- Command (backend): `.\.venv312\Scripts\python.exe -m pytest tests/test_rules_cost.py -q`
+  returned `1 failed, 13 passed, 1 warning in 0.67s`. Failure:
+  `ModuleNotFoundError: No module named 'app.routers.costing'`.
+- Full command `.\.venv312\Scripts\python.exe -m pytest` collected 127 items,
+  then stalled at tests/test_auth_http.py in the previously documented sandbox
+  condition; interrupted. No complete full-suite result obtained.
+- New model columns lack corresponding existing-SQLite upgrades. simpleeval is
+  installed locally (formula guards passed) but absent from requirements.txt.
+- Step 7 acceptance criteria NOT MET. No implementation fixes, Git writes,
+  frontend changes, server starts or production database operations in this check.
