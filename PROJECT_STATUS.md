@@ -10,7 +10,7 @@ Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 | 4 | Units, detection, viewer: D07 D08 D10 D11 + F1-F5 | MERGED (tag step4-units-detection; report limits retained) | 71 passed, 3 xfailed (user terminal) |
 | 5 | Auth, CORS, demo reset: D13 D14 D15 | MERGED (user: tag step5-auth-safety) | 103 passed, zero xfails (user terminal; viewer follow-up included) |
 | 6 | Benchmark + evaluation script | READY FOR REVIEW; synthetic gate met, real-data gate unmet | 113 passed, 1 warning in 29.21s (user terminal) |
-| 7 | Rules engine, rate table, cost, BOQ versions | IMPLEMENTED; browser acceptance pending | 216 passed, 1 warning in 35.64s (user terminal); 5 Node checks/build green |
+| 7 | Rules engine, rate table, cost, BOQ versions | READY FOR MERGE; user browser confirmation received | 216 passed, 1 warning in 35.64s (user terminal); 5 Node checks/build green |
 | 8 | Validation report, layer-mapping UI, geometry cleanup | TODO | |
 | 9 | PDF export, PostgreSQL, Docker | TODO | |
 | 10 | Optional: DWG (ODA), LightGBM layer classifier, image spike | TODO | |
@@ -378,3 +378,17 @@ READY FOR REVIEW: Step 5.
   deterministic quantity-engine logic. Straight-wall association limit retained.
 - Suggested commit after final green tests:
   `Step 7: complete audited rules, costing and immutable BOQ workspace`.
+
+### Step 7 final confirmation
+
+- User replied "done" to browser save/refresh, two-version comparison/refresh and
+  older-version workbook matching checklist. User-reported confirmation only;
+  no agent-observed browser transcript or error-path evidence claimed.
+- Read-only Git: feat/rules-cost at source commit 1cf8dbd, message
+  `Step 7: complete audited rules, costing and immutable BOQ workspace`.
+  Before this documentation update only preexisting tracked bytecode was modified.
+- Step 7 ready for user merge/tag. Automated evidence: user 216 passed, 1 warning
+  in 35.64s; five Node checks and frontend build green. Fresh-venv installation
+  remains unverified, as documented. No Git writes or merge/tag claims by agent.
+- Updated confirmation docs: PROJECT_STATUS.md, docs/reports/step7.md, docs/PLAN.md.
+  Step 8 has not started; next branch feat/validation after user Git operations.

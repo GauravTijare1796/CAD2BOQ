@@ -535,3 +535,23 @@ and main.py already had the needed dependency/registration; unchanged in this pa
 Preexisting tracked Python 3.14 bytecode changes must be excluded from commits.
 Suggested commit once final tests pass:
 `Step 7: complete audited rules, costing and immutable BOQ workspace`.
+
+### Final user confirmation and Git checkpoint
+
+User replied "done" to the three browser checks (saved rates/associations after
+refresh; two-version comparison after refresh; older-version workbook matching).
+Recorded as user-reported confirmation, not agent-observed browser execution or
+a detailed transcript. No error-path/browser timing evidence supplied.
+
+Read-only Git observation: feat/rules-cost, commit
+`1cf8dbd Step 7: complete audited rules, costing and immutable BOQ workspace`.
+Source changes are committed; only preexisting tracked Python 3.14 bytecode
+changes were reported before this documentation update. No Git writes by agent.
+
+Step 7 is ready for user merge/tag: user full suite 216 passed, frontend build and
+five Node checks passed, browser checklist confirmed by user. Fresh-venv package
+installation remains unverified; this reproducibility limitation is retained.
+No merge/tag is claimed. Step 8 has not started. Next planned branch:
+feat/validation; deterministic cleanup, persisted layer mappings, advisory flags
+and benchmark rerun, with separate policies for quantity-changing cleanup and
+read-only advisory validation.

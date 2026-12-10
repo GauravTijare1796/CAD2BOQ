@@ -139,8 +139,8 @@ gates pass. Stop with READY FOR REVIEW: Step N and await continue.
 - Branch: feat/rules-cost. Tag: step7-rules-cost.
 - Implementation checkpoint: remaining Step 7 code/UI implemented in working tree;
   final focused tests/build and user full pytest (216 passed, 1 warning in 35.64s)
-  recorded in docs/reports/step7.md. Live/browser acceptance remains pending;
-  Step 7 is not marked DONE.
+  recorded in docs/reports/step7.md. Browser checklist confirmed by user; source
+  commit 1cf8dbd observed read-only. Ready for user merge/tag; no merge claimed.
   Usage, formulas, rounding and geometry limits: docs/STEP7_RULES_COST.md.
 - Goal: auditable configurable mappings, openings, cost, versions and diff.
 - Expected files: BOQ models/schemas, rules and calculation services, rules/rates/
