@@ -1,4 +1,4 @@
-# CAD2BOQ — status ledger (update after every step)
+# CAD2BOQ â€” status ledger (update after every step)
 
 Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 
@@ -7,8 +7,8 @@ Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 | 1 | Safety-net tests (16 passing + 16 xfail defects D01-D16) | DONE | 16 passed, 16 xfailed |
 | 2 | Upload hardening D01 D02 D03 D04 D16 | DONE (tag step2-upload) | 31 passed, 11 xfailed |
 | 3 | Verification gate + audit: D05 D06 D09 D12 | DONE (user: tag step3-verification-gate) | 46 passed, 7 xfailed |
-| 4 | Units, detection, viewer: D07 D08 D10 D11 + F1-F5 | READY FOR REVIEW; live/browser pending | 71 passed, 3 xfailed (user terminal) |
-| 5 | Auth, CORS, demo reset: D13 D14 D15 | TODO | |
+| 4 | Units, detection, viewer: D07 D08 D10 D11 + F1-F5 | MERGED (tag step4-units-detection; report limits retained) | 71 passed, 3 xfailed (user terminal) |
+| 5 | Auth, CORS, demo reset: D13 D14 D15 | READY FOR REVIEW; user reports local flow working | 103 passed, zero xfails (user terminal; viewer follow-up included) |
 | 6 | Benchmark + evaluation script | TODO | |
 | 7 | Rules engine, rate table, cost, BOQ versions | TODO | |
 | 8 | Validation report, layer-mapping UI, geometry cleanup | TODO | |
@@ -17,11 +17,11 @@ Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 
 Cut order if time runs out (cut from the END): 10 -> PDF export -> classifier. Steps 1-8 are a defensible product.
 
-Remaining known-defect xfails: D13 D14 D15.
+Remaining known-defect xfail markers: none. All 16 guards pass in the user full suite.
 F1-F5 implemented in Step 4: units/provenance labels, rendered CAD symbols,
 Rule match score, demo door position. Browser acceptance remains unverified.
 
-## RESUME — Step 3 review checkpoint (2026-12-08)
+## RESUME â€” Step 3 review checkpoint (2026-12-08)
 
 - Implementation complete in working tree. Latest Python 3.12 run: **46 passed,
   7 xfailed, 1 warning in 22.19s**. Final npm build passed, zero TypeScript errors.
@@ -46,7 +46,7 @@ Rule match score, demo door position. Browser acceptance remains unverified.
 READY FOR REVIEW: Step 3.
 
 
-## RESUME - Step 4 review checkpoint (2026-12-09)
+## Historical Step 4 review checkpoint (2026-12-09)
 
 - Branch confirmed read-only as fix/units-detection on resumption. Earlier branch
   observations changed to main and triggered editing pauses. All Git writes remain
@@ -75,3 +75,119 @@ READY FOR REVIEW: Step 3.
   cleanup remains user-managed. No Step 5 work has started.
 
 READY FOR REVIEW: Step 4 - live/browser gates outstanding.
+
+
+## RESUME - Step 5 review checkpoint (2026-12-09)
+
+- Branch confirmed read-only as feat/auth-safety. Step 4 merge/tag observed with
+  read-only Git. No Git write commands run; no Step 6 work started.
+- Persistent users, Argon2id hashes, HS256 JWT expiry/claims, authenticated ownership
+  for drawing/element/BOQ/export routes, authenticated audit actors and configured
+  CORS implemented. Production rejects a default/short secret when DEBUG=false.
+- Public Try demo is a clearly labelled shared account. Reset is restricted to its
+  marked sample; private users/drawings are preserved. No table drops in demo code.
+- SQLite upgrade retains existing drawings with unclaimed NULL ownership, hidden
+  from all accounts. No automatic claim by the first registrant or demo user.
+- User installed PyJWT 2.10.1 and argon2-cffi 23.1.0. Requirements and dependency
+  documentation updated. No agent tool contacted an external endpoint.
+- Baseline focused suite: 21 passed in 0.75s. Final focused suite: 26 passed,
+  1 warning in 1.23s. User HTTP/known-defect run: 29 passed, 3 strict XPASS failures,
+  1 warning in 13.23s. Only D13/D14/D15 failed, so only their markers were removed.
+- User final full-suite output received 2026-12-10: 95 collected; 95 passed,
+  1 warning in 40.21s under Python 3.12.10. Zero failures and zero xfails.
+  Do not rerun the full suite in the sandbox: asyncio socketpair initialization
+  blocks there. The existing Starlette TestClient/httpx warning remains.
+- Final frontend build passed with zero TypeScript errors (3.89s); inherited
+  component render checks passed. Login/register, refresh restoration, guarded
+  routes, local token logout, matching-session 401 handling and shared-demo UI built.
+- Agent started no application server and did not open/migrate cad2boq.db. User
+  supplied a passing isolated HTTP smoke transcript on 2026-12-10: anonymous 401,
+  cross-user 404s, safe demo reset, unit/review reset and 20.7 m3 / 36 m2 assertions.
+  --serve left drawing 4 for browser review; no process exit claimed. Browser
+  refresh/logout/registration confirmation remains pending. Commands, evidence, file lists,
+  migration/session limits and suggested commit messages are in docs/reports/step5.md.
+- Exclude preexisting tracked Python 3.14 bytecode, database/runtime files and actual
+  secrets from commits. Git remains user-managed.
+
+READY FOR REVIEW: Step 5 - browser confirmation outstanding.
+
+
+### Step 5 browser follow-up — 2026-12-10
+
+- User confirms the four listed auth/browser checks work (refresh, Bob isolation,
+  logout persistence, demo reset preserving Alice), then reports a blank visual.
+- Diagnosed SVG reflection order moving geometry outside the viewport. Added a
+  real-render transform regression: it first failed ([0,-100] versus [0,100]),
+  then passed after correcting centre/flip/restore order. Offset bounds and zoom
+  centre are also checked. No backend/auth/quantity changes in this follow-up.
+- Both Node regression checks pass; npm build passes with zero TypeScript errors,
+  1641 modules transformed, 11.72s. Backend 95-pass evidence remains unchanged.
+- Post-fix drawing visibility needs browser refresh/user confirmation. New guard:
+  frontend/scripts/test_viewer_transform.cjs. Details in docs/reports/step5.md.
+- No Git writes or production DB/server operations performed by the agent.
+
+
+### Step 5 viewer controls follow-up - 2026-12-10
+
+- User requested overlap reduction, +/- zoom and dark mode. Viewer now has a
+  separate toolbar, zoom percentage, Fit drawing, selected/all/off label modes,
+  optional CAD text, dotted grid, dark/light viewer theme and selected details.
+  Legend/details no longer cover geometry. Generated IDs avoid label collisions.
+- Pointer deltas convert to SVG units; badges/strokes retain screen size. Display
+  preferences, zoom and pan save to owner-scoped DB settings with serialized,
+  debounced requests and saved/error feedback. No quantity or review-state changes.
+- Tests first: missing-control Node assertion failed; 6 backend guards failed
+  before schema/route implementation. Final focused run: 32 passed in 1.63s.
+- User full suite: 103 passed, 1 warning in 22.13s, zero xfails. This supersedes the
+  95-test revision. Three Node checks pass; final npm build passes with zero TS
+  errors (3.81s). Exact commands/evidence are in docs/reports/step5.md.
+- Restart the isolated smoke backend for the new field/route, sign in again, then
+  check controls/theme and refresh after View saved. Newest UI browser confirmation
+  remains outstanding. Previous auth browser and live HTTP evidence retained.
+- The report was restored with explicit UTF-8 after a Windows encoding save error;
+  source/test results were unaffected. No new dependencies, Git writes, server
+  starts, external calls or production DB operations by the agent. No Step 6 work.
+
+
+### Step 5 final user confirmation - 2026-12-10
+
+- After resolving the occupied review port, user reports "done works properly".
+  Local review works per user; individual newest-control outcomes were not
+  separately supplied or agent-observed. Earlier auth browser confirmation and
+  live HTTP transcript retained. Full suite remains 103 passed, zero xfails.
+- Step 5 ready for user review/commit/merge/tag. Git remains user-managed.
+  No Step 6 work started.
+
+READY FOR REVIEW: Step 5.
+
+
+### Step 5 upload/rename usability follow-up - 2026-12-10
+
+- User screenshot showed clipped name/submit controls on Upload Drawing. Removed
+  constrained full-height/centred flex layout, reduced selected-file space and
+  exposed Upload & continue plus name/picker/change/remove controls.
+- Uploaded confirmation supports Save name and Start analysis (saves draft name
+  first). Dashboard Rename/Delete are always-visible text controls; Save/Cancel,
+  loading and failure states work through existing DB-backed APIs. Added horizontal
+  table scrolling and min-w-0 main content. Private-user sample entry uses demo
+  switching. Removed duplicate reset control and relabelled the processed count.
+- New Node guard first failed the clipping assertion, then passed. All four Node
+  upload/viewer checks pass; npm build passes with zero TS errors in 6.24s.
+  Backend unchanged; preceding user 103-pass result retained, not rerun here.
+- Latest upload/rename browser interactions need user confirmation after refresh.
+  Changed files, exact commands/results and suggested commit are in step5.md.
+  No dependencies, Git writes, servers, external calls or production DB operations
+  added by the agent. No Step 6 work started.
+
+READY FOR REVIEW: Step 5 - latest upload/rename UI confirmation outstanding.
+
+
+### Step 5 upload/rename confirmation - 2026-12-10
+
+- User reports "done works properly" after the latest upload/rename refresh check.
+  This is user-reported UI evidence; individual error-path results were not supplied.
+- Step 5 ready for user review/commit/merge. Latest measured results retained:
+  user backend 103 passed, zero xfails; four Node UI checks and npm build green.
+- No Git writes by the agent; no Step 6 work started.
+
+READY FOR REVIEW: Step 5.

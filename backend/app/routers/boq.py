@@ -1,3 +1,6 @@
+from app.services.auth import get_current_user
+from app.services.access import owned_drawing
+from app.models.models import User
 import json
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse, JSONResponse
@@ -36,8 +39,8 @@ def _serialize_boq_items(items):
     return result
 
 @router.get("/{id}/boq", response_model=BOQOut)
-def get_boq(id: int, db: Session = Depends(get_db)):
-    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+def get_boq(id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
     if not drawing:
         raise HTTPException(status_code=404, detail="Drawing not found")
         
@@ -63,20 +66,20 @@ def get_boq(id: int, db: Session = Depends(get_db)):
     }
 
 @router.post("/{id}/boq/generate", response_model=BOQOut)
-def generate_boq(id: int, db: Session = Depends(get_db)):
-    drawing = db.get(Drawing, id)
+def generate_boq(id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
     if drawing is None:
         raise HTTPException(status_code=404, detail="Drawing not found")
     conflict = review_conflict(drawing)
     if conflict:
         return JSONResponse(status_code=409, content=conflict)
     BOQGenerator().generate(id, drawing.elements, db)
-    return get_boq(id, db)
+    return get_boq(id, db, user)
 
 
 @router.get("/{id}/traceability", response_model=TraceabilityOut)
-def get_traceability(id: int, db: Session = Depends(get_db)):
-    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+def get_traceability(id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
     if not drawing:
         raise HTTPException(status_code=404, detail="Drawing not found")
         
@@ -120,8 +123,8 @@ def get_traceability(id: int, db: Session = Depends(get_db)):
     }
 
 @router.get("/{id}/export/excel")
-def export_excel(id: int, db: Session = Depends(get_db)):
-    drawing = db.query(Drawing).filter(Drawing.id == id).first()
+def export_excel(id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    drawing = owned_drawing(db, id, user)
     if not drawing:
         raise HTTPException(status_code=404, detail="Drawing not found")
         

@@ -9,7 +9,6 @@ export default function ElementEditor({ element, onSaved, onCancel }: {
   const [measurements, setMeasurements] = useState<Record<string, number>>(
     Object.fromEntries(Object.entries(element.measurements).filter(([, value]) => typeof value === 'number'))
   );
-  const [actor, setActor] = useState('demo_user');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const unit = measurementUnit;
@@ -17,7 +16,7 @@ export default function ElementEditor({ element, onSaved, onCancel }: {
     event.preventDefault();
     setSaving(true); setError('');
     try {
-      const response = await apiClient.updateElement(element.id, { measurements, performed_by: actor });
+      const response = await apiClient.updateElement(element.id, { measurements });
       onSaved(response.data);
     } catch { setError('Could not save changes. Check your values and retry.'); }
     finally { setSaving(false); }
@@ -32,10 +31,7 @@ export default function ElementEditor({ element, onSaved, onCancel }: {
         value={value} onChange={e => setMeasurements({ ...measurements, [key]: Number(e.target.value) })}
         className="block border rounded px-2 py-1 w-full" />
     </label>)}
-    <label className="block text-sm">Performed by
-      <input aria-label="Performed by" required value={actor} onChange={e => setActor(e.target.value)}
-        className="block border rounded px-2 py-1 w-full" />
-    </label>
+    <p className="text-xs">Changes are attributed to your signed-in account.</p>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     <button disabled={saving} className="px-3 py-2 bg-indigo-700 text-white rounded disabled:opacity-50">{saving ? 'Saving…' : 'Save changes'}</button>
     <button type="button" disabled={saving} onClick={onCancel} className="ml-3 px-3 py-2 border rounded">Cancel</button>

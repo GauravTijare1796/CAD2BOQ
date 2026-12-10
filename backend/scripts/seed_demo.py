@@ -12,6 +12,11 @@ from app.services.quantity_engine.calculator import QuantityCalculator
 from app.services.boq_engine.rules import BOQGenerator
 
 def seed_demo_project(db: Session):
+    from app.services.auth import get_demo_user
+    demo_user = get_demo_user(db)
+    existing = db.query(Drawing).filter_by(owner_id=demo_user.id, is_demo_sample=True).first()
+    if existing:
+        return existing
     os.makedirs(settings.SAMPLE_DXF_DIR, exist_ok=True)
     sample_path = os.path.join(settings.SAMPLE_DXF_DIR, "sample_floor_plan.dxf")
     if not os.path.exists(sample_path):
@@ -22,6 +27,8 @@ def seed_demo_project(db: Session):
     shutil.copy2(sample_path, upload_path)
     
     drawing = Drawing(
+        owner_id=demo_user.id,
+        is_demo_sample=True,
         name="Sample Floor Plan — 2BHK",
         filename="sample_floor_plan.dxf",
         filepath=upload_path,
@@ -85,3 +92,5 @@ def seed_demo_project(db: Session):
     
     drawing.status = DrawingStatus.PROCESSED.value
     db.commit()
+
+    return drawing

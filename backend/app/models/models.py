@@ -20,9 +20,19 @@ class VerificationStatus(str, enum.Enum):
     REJECTED = "rejected"
     MODIFIED = "modified"
 
+class User(Base):
+    __tablename__ = 'users'
+    id = Column(Integer, primary_key=True)
+    username = Column(String(64), unique=True, nullable=False, index=True)
+    password_hash = Column(Text, nullable=False)
+    is_demo = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, default=utcnow)
+
 class Drawing(Base):
     __tablename__ = "drawings"
     id = Column(Integer, primary_key=True, index=True)
+    owner_id = Column(Integer, ForeignKey('users.id'), nullable=True, index=True)
+    is_demo_sample = Column(Boolean, nullable=False, default=False, server_default="0")
     name = Column(String(255), nullable=False)
     filename = Column(String(255), nullable=False)
     filepath = Column(String(512), nullable=False)
@@ -31,6 +41,7 @@ class Drawing(Base):
     unit = Column(String(20), default="mm")
     unit_confident = Column(Boolean, default=False)
     unit_override = Column(String(20), nullable=True)
+    viewer_preferences_json = Column(Text, nullable=True)
     total_elements = Column(Integer, default=0)
     verified_elements = Column(Integer, default=0)
     boq_stale = Column(Boolean, nullable=False, default=True, server_default="1")
@@ -39,6 +50,10 @@ class Drawing(Base):
     error_message = Column(Text, nullable=True)
     elements = relationship("Element", back_populates="drawing", cascade="all, delete-orphan")
     boq_items = relationship("BOQItem", back_populates="drawing", cascade="all, delete-orphan")
+
+    @property
+    def viewer_preferences(self):
+        return json.loads(self.viewer_preferences_json) if self.viewer_preferences_json else {}
 
     @property
     def unit_source(self):

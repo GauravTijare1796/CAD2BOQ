@@ -84,7 +84,7 @@ def test_edit_persists_recalculates_and_records_before_after_actor(client, db):
     assert stored.quantity_calc.quantity == pytest.approx(7.245)
     log = db.query(AuditLog).filter_by(element_id=wall["id"], action="edit").one()
     detail = json.loads(log.details_json)
-    assert log.user == "Gaurav"
+    assert log.user == "test-user"  # Authenticated identity replaces caller-supplied actor.
     assert detail["before"]["measurements"]["height"] == 3.0
     assert detail["after"]["measurements"]["height"] == 3.5
     assert detail["before"]["quantity"]["quantity"] == pytest.approx(6.21)

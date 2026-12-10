@@ -21,3 +21,17 @@ Python: 3.12.10 in backend/.venv312. Direct backend packages installed for valid
 
 Starlette emits an existing TestClient/httpx deprecation warning. No package was
 added to hide it. These are observed environment versions, not a new lockfile.
+
+
+## Step 5 additions
+
+Installed by the user in backend/.venv312; no network/package-download tool was
+invoked by the agent. Direct declarations are pinned in backend/requirements.txt.
+
+| Package | Installed version | Reason |
+| --- | --- | --- |
+| PyJWT | 2.10.1 | HS256 JWT signing, required claims and expiry verification |
+| argon2-cffi | 23.1.0 | Argon2id password hashing and verification |
+| argon2-cffi-bindings | 26.2.0 | Argon2 native binding, transitive dependency |
+| cffi | 2.1.1 | Native binding interface, transitive dependency |
+| pycparser | 3.12 | CFFI parser, transitive dependency |

@@ -98,22 +98,22 @@ def test_get_boq_does_not_mutate_stored_rows(client, db):
     assert db.query(BOQItem).filter_by(drawing_id=out["id"], sr_no=1).one().description == "MARKER-EDITED-BY-TEST"
 
 
-@defect("D13", "no authentication: any caller can list drawings")
 def test_unauthenticated_request_denied(client):
+    client.headers.pop('Authorization', None)
     assert client.get("/api/drawings").status_code in (401, 403)
 
 
-@defect("D14", "CORS accepts any origin")
 def test_cors_rejects_unknown_origin(client):
     r = client.options("/api/drawings", headers={"Origin": "http://evil.example",
                                                  "Access-Control-Request-Method": "GET"})
     assert r.headers.get("access-control-allow-origin") not in ("*", "http://evil.example")
 
 
-@defect("D15", "demo reset drops every table, deleting users' drawings")
 def test_demo_reset_keeps_user_drawings(client, db):
     upload_and_process(client, build_plan("mm"), "mine.dxf")
-    client.post("/api/demo/reset")
+    demo_token = client.post('/api/auth/demo').json()['access_token']
+    response = client.post('/api/demo/reset', headers={'Authorization': f'Bearer {demo_token}'})
+    assert response.status_code == 200, response.text
     db.expire_all()
     assert db.query(Drawing).filter_by(filename="mine.dxf").count() == 1
 

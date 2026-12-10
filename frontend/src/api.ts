@@ -1,3 +1,5 @@
+import type { ViewerPreferences } from './types';
+import type { Account } from './AuthContext';
 import axios from 'axios';
 import type { Drawing, ElementListResponse, BOQResponse, TraceabilityResponse, Element } from './types';
 
@@ -5,7 +7,32 @@ const api = axios.create({
   baseURL: '/api',
 });
 
+let token: string | null = typeof window === 'undefined' ? null : window.localStorage.getItem('cad2boq_token');
+export const getAccessToken = () => token;
+export function setAccessToken(value: string | null) {
+  token = value;
+  if (typeof window !== 'undefined') {
+    if (value) window.localStorage.setItem('cad2boq_token', value);
+    else window.localStorage.removeItem('cad2boq_token');
+  }
+}
+api.interceptors.request.use(config => {
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+api.interceptors.response.use(response => response, error => {
+  if (error.response?.status === 401 && error.config?.headers?.Authorization === `Bearer ${token}`) {
+    setAccessToken(null);
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('auth-expired'));
+  }
+  return Promise.reject(error);
+});
+
 export const apiClient = {
+  register: (username: string, password: string) => api.post('/auth/register', { username, password }),
+  login: (username: string, password: string) => api.post<{ access_token: string; user: Account }>('/auth/login', { username, password }),
+  demoLogin: () => api.post<{ access_token: string; user: Account }>('/auth/demo'),
+  me: () => api.get<Account>('/auth/me'),
   // Health
   health: () => api.get('/health'),
   
@@ -23,6 +50,7 @@ export const apiClient = {
   renameDrawing: (id: number, name: string) => api.patch<Drawing>(`/drawings/${id}`, { name }),
   deleteDrawing: (id: number) => api.delete(`/drawings/${id}`),
   
+  saveViewerPreferences: (id: number, preferences: ViewerPreferences) => api.patch<ViewerPreferences>(`/drawings/${id}/viewer-preferences`, preferences),
   // Elements  
   getElements: (drawingId: number) => api.get<ElementListResponse>(`/drawings/${drawingId}/elements`),
   updateElement: (id: number, data: Partial<Element> & { performed_by?: string }) => api.patch<Element>(`/elements/${id}`, data),

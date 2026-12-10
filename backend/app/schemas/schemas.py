@@ -1,10 +1,11 @@
 from typing import Literal
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List, Any, Dict
 from datetime import datetime
 
 # Drawing schemas
 class DrawingOut(BaseModel):
+    viewer_preferences: Dict[str, Any] = {}
     unit_source: str = "assumed (default)"
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -152,3 +153,14 @@ class MessageOut(BaseModel):
 
 class UnitSelection(BaseModel):
     unit: Literal['mm', 'cm', 'm', 'ft']
+
+
+class ViewerPreferences(BaseModel):
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
+    theme: Literal['light', 'dark'] = 'light'
+    labels: Literal['selected', 'all', 'none'] = 'selected'
+    showGrid: bool = True
+    showCadText: bool = False
+    zoom: float = Field(default=1, ge=.2, le=8)
+    panX: float = 0
+    panY: float = 0
