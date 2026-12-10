@@ -150,7 +150,7 @@ def validate_truth(truth, row):
             raise ValueError('Invalid reference geometry')
 
 
-def evaluate_case(root, row):
+def evaluate_case(root, row, layer_mapping=None):
     check_case_files(root, row)
     truth = json.loads(safe_path(root, row['ground_truth_path']).read_text(encoding='utf-8'))
     validate_truth(truth, row)
@@ -163,7 +163,8 @@ def evaluate_case(root, row):
     elif parsed.unit != row['units']:
         raise ValueError('Manifest units disagree with parsed DXF header')
     scale = SCALES[parsed.unit]
-    elements = ElementDetector().detect_all(parsed.entities, parsed.unit)
+    detector = ElementDetector()
+    elements = detector.detect_all(parsed.entities, parsed.unit, layer_mapping=layer_mapping)
     calculator = QuantityCalculator()
     actual, traces, predictions = dict.fromkeys(TOLERANCES, 0.), [], []
     quantity_keys = {'wall': 'wall_volume_m3', 'room': 'room_area_m2', 'door': 'door_count', 'window': 'window_count'}
@@ -192,7 +193,8 @@ def evaluate_case(root, row):
     issues.extend(f'{key}: absolute error {value["absolute"]:.12g}' for key, value in errors.items() if not value['within_tolerance'])
     return {'status': 'mismatch' if issues else 'ok', 'unit': parsed.unit, 'unit_confident': parsed.unit_confident,
             'unit_warning': parsed.metadata.get('unit_warning'), 'metrics': scores, 'quantity_errors': errors,
-            'issues': issues, 'predictions': predictions, 'trace': traces}
+            'issues': issues, 'predictions': predictions, 'trace': traces,
+            'cleanup':detector.cleanup_report, 'explicit_layer_mapping':layer_mapping or {}}
 
 
 def evaluate_corpus(root):
@@ -211,6 +213,8 @@ def evaluate_corpus(root):
                           if path.is_file() and path.suffix.lower() == '.dxf' and path.resolve() not in registered)
     source_hashes = {cls.__module__: hashlib.sha256(Path(sys.modules[cls.__module__].__file__).read_bytes()).hexdigest()
                      for cls in (DXFParser, ElementDetector, QuantityCalculator)}
+    from app.services.cad_engine import cleanup
+    source_hashes[cleanup.__name__]=hashlib.sha256(Path(cleanup.__file__).read_bytes()).hexdigest()
     clean = [drawing for drawing in drawings if drawing['source'] == 'synthetic' and drawing['quality'] == 'clean']
     clean_gate = all(drawing['status'] != 'error' and all(error['within_tolerance'] for error in drawing['quantity_errors'].values()) for drawing in clean) if clean else None
     return {'unregistered_real_files': unregistered,
@@ -255,7 +259,7 @@ def write_reports(root, report):
              'Raw signed/absolute errors, four-decimal display errors, percentage errors and all traces are in results.json / quantity_errors.csv. Zero-reference percentage is N/A.',
              'P/R/F1 use pooled TP/FP/FN per class, never one blended accuracy. Undefined denominators are N/A. Execution failures are counted/listed separately, not silently scored as zero.',
              'Unknown units remain provisional; matching and quantities use the parser assumption, not a human-confirmed unit. Synthetic reference height 3.0 m / thickness 0.23 m are declared assumptions.',
-             'Duplicate/double-line walls and unmapped layers are intentionally evaluated without cleanup or human mapping. Failures are retained for Step 8; detection/calculation code is unchanged.', '',
+             'Step 8 deterministic same-layer duplicate/overlap cleanup and 10 mm endpoint snapping run before detection. No explicit layer mappings or double-line policy are supplied in this raw evaluation. Parallel lines remain separate unless a user selects the double-line policy. Remaining mismatches are retained; see step8_comparison.md for a separately labelled configured experiment.', '',
              '## Per-class results', '', '| Source/stratum | Submitted | Completed | Class | TP | FP | FN | Precision | Recall | F1 |', '| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |']
     strata = [('synthetic', None), ('synthetic', 'clean'), ('synthetic', 'provisional'), ('synthetic', 'messy'), ('real', None)]
     for source, quality in strata:

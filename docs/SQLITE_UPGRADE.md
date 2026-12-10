@@ -87,3 +87,24 @@ versions through the ORM cascade, preventing exposure if SQLite reuses its ID.
 No DELETE trigger, new columns or destructive rebuilds are required for this guard.
 Disposable upgrade/idempotence and bulk-update tests pass. User post-completion
 full-suite evidence: `216 passed, 1 warning in 35.64s` under Python 3.12.10.
+
+## Step 8 mapping and advisory flags
+
+The idempotent helper adds nullable `layer_mapping_json TEXT` and
+`cleanup_report_json TEXT` plus `validation_stale BOOLEAN NOT NULL DEFAULT 1` to
+drawings. It creates `validation_flags` from model metadata, including the
+drawing foreign key and index. Existing drawing, measurement, BOQ and version
+rows are not rebuilt or recalculated. Old drawings have no cleanup report until
+explicit reprocessing; old diagnostics start stale.
+
+ValidationFlag rows store code/severity/message, optional element identifier,
+JSON diagnostic details and creation time. They are scoped to the drawing and
+deleted with it by the ORM cascade. Recheck replaces flags and clears only
+validation_stale; it never clears boq_stale or modifies calculations/reviews.
+Review/edit operations mark diagnostics stale. Mapping/reprocessing retains
+historical snapshots while resetting current element reviews and derived data.
+
+Disposable minimal legacy and full Step 6 schema tests cover added columns/table,
+retained rows and repeated upgrades. No cad2boq.db was opened or migrated by the
+agent. User post-Step-8 results: 6 HTTP tests passed in 1.61s and full suite
+237 passed in 33.67s, each with the existing one Starlette warning (Python 3.12.10).

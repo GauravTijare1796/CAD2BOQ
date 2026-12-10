@@ -1,0 +1,423 @@
+{
+  "clean_gate_passed": false,
+  "drawings": [
+    {
+      "drawing_id": "syn-plan-01-clean_mm",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_mm",
+      "source": "synthetic",
+      "source_group": "plan-01",
+      "split": "test",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-01-clean_cm",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_cm",
+      "source": "synthetic",
+      "source_group": "plan-01",
+      "split": "test",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-01-clean_m",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_m",
+      "source": "synthetic",
+      "source_group": "plan-01",
+      "split": "test",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-01-clean_ft_rotated",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_ft_rotated",
+      "source": "synthetic",
+      "source_group": "plan-01",
+      "split": "test",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-01-unitless_rotated",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "provisional",
+      "scenario": "unitless_rotated",
+      "source": "synthetic",
+      "source_group": "plan-01",
+      "split": "test",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-01-unmapped_layers",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "unmapped_layers",
+      "source": "synthetic",
+      "source_group": "plan-01",
+      "split": "test",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-01-duplicate_walls",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "duplicate_walls",
+      "source": "synthetic",
+      "source_group": "plan-01",
+      "split": "test",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-01-double_line_walls",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "double_line_walls",
+      "source": "synthetic",
+      "source_group": "plan-01",
+      "split": "test",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-02-clean_mm",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_mm",
+      "source": "synthetic",
+      "source_group": "plan-02",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-02-clean_cm",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_cm",
+      "source": "synthetic",
+      "source_group": "plan-02",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-02-clean_m",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_m",
+      "source": "synthetic",
+      "source_group": "plan-02",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-02-clean_ft_rotated",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_ft_rotated",
+      "source": "synthetic",
+      "source_group": "plan-02",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-02-unitless_rotated",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "provisional",
+      "scenario": "unitless_rotated",
+      "source": "synthetic",
+      "source_group": "plan-02",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-02-unmapped_layers",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "unmapped_layers",
+      "source": "synthetic",
+      "source_group": "plan-02",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-02-duplicate_walls",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "duplicate_walls",
+      "source": "synthetic",
+      "source_group": "plan-02",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-02-double_line_walls",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "double_line_walls",
+      "source": "synthetic",
+      "source_group": "plan-02",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-03-clean_mm",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_mm",
+      "source": "synthetic",
+      "source_group": "plan-03",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-03-clean_cm",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_cm",
+      "source": "synthetic",
+      "source_group": "plan-03",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-03-clean_m",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_m",
+      "source": "synthetic",
+      "source_group": "plan-03",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-03-clean_ft_rotated",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_ft_rotated",
+      "source": "synthetic",
+      "source_group": "plan-03",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-03-unitless_rotated",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "provisional",
+      "scenario": "unitless_rotated",
+      "source": "synthetic",
+      "source_group": "plan-03",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-03-unmapped_layers",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "unmapped_layers",
+      "source": "synthetic",
+      "source_group": "plan-03",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-03-duplicate_walls",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "duplicate_walls",
+      "source": "synthetic",
+      "source_group": "plan-03",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-03-double_line_walls",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "double_line_walls",
+      "source": "synthetic",
+      "source_group": "plan-03",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-04-clean_mm",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_mm",
+      "source": "synthetic",
+      "source_group": "plan-04",
+      "split": "val",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-04-clean_cm",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_cm",
+      "source": "synthetic",
+      "source_group": "plan-04",
+      "split": "val",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-04-clean_m",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_m",
+      "source": "synthetic",
+      "source_group": "plan-04",
+      "split": "val",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-04-clean_ft_rotated",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_ft_rotated",
+      "source": "synthetic",
+      "source_group": "plan-04",
+      "split": "val",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-04-unitless_rotated",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "provisional",
+      "scenario": "unitless_rotated",
+      "source": "synthetic",
+      "source_group": "plan-04",
+      "split": "val",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-04-unmapped_layers",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "unmapped_layers",
+      "source": "synthetic",
+      "source_group": "plan-04",
+      "split": "val",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-04-duplicate_walls",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "duplicate_walls",
+      "source": "synthetic",
+      "source_group": "plan-04",
+      "split": "val",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-04-double_line_walls",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "double_line_walls",
+      "source": "synthetic",
+      "source_group": "plan-04",
+      "split": "val",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-05-clean_mm",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_mm",
+      "source": "synthetic",
+      "source_group": "plan-05",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-05-clean_cm",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_cm",
+      "source": "synthetic",
+      "source_group": "plan-05",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-05-clean_m",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_m",
+      "source": "synthetic",
+      "source_group": "plan-05",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-05-clean_ft_rotated",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "clean",
+      "scenario": "clean_ft_rotated",
+      "source": "synthetic",
+      "source_group": "plan-05",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-05-unitless_rotated",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "provisional",
+      "scenario": "unitless_rotated",
+      "source": "synthetic",
+      "source_group": "plan-05",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-05-unmapped_layers",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "unmapped_layers",
+      "source": "synthetic",
+      "source_group": "plan-05",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-05-duplicate_walls",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "duplicate_walls",
+      "source": "synthetic",
+      "source_group": "plan-05",
+      "split": "train",
+      "status": "error"
+    },
+    {
+      "drawing_id": "syn-plan-05-double_line_walls",
+      "error": "ValueError: dxf_path checksum mismatch",
+      "quality": "messy",
+      "scenario": "double_line_walls",
+      "source": "synthetic",
+      "source_group": "plan-05",
+      "split": "train",
+      "status": "error"
+    }
+  ],
+  "execution_failures": 40,
+  "manifest_sha256": "00b444d20b24fb23d1655f882cf44dc1957faf9148a0895189f00322f46eb59f",
+  "mismatch_count": 0,
+  "pipeline_sha256": {
+    "app.services.cad_engine.detector": "d762fd5565306c5a549333a0252cfea61a59747a12fb1a539a006cc84765a716",
+    "app.services.cad_engine.parser": "755a7a5c79c7e0eb48cdac2465ec07d81ebeca5eb9d1ac5c050699aa38c94fa4",
+    "app.services.quantity_engine.calculator": "c2505690400f411b60aa51931bfe49ab1b6e8b483739e04dde3618f98b91b8c1"
+  },
+  "real_count": 0,
+  "runtime": {
+    "ezdxf": "1.4.5",
+    "python": "3.12.10",
+    "shapely": "2.2.0"
+  },
+  "schema_version": 1,
+  "stage": "before human correction",
+  "synthetic_count": 40,
+  "unregistered_real_files": []
+}

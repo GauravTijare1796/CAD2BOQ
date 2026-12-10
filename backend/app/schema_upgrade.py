@@ -24,6 +24,11 @@ def upgrade_sqlite_boq_stale(engine):
             connection.execute(text('ALTER TABLE drawings ADD COLUMN is_demo_sample BOOLEAN NOT NULL DEFAULT 0'))
         if 'viewer_preferences_json' not in columns:
             connection.execute(text('ALTER TABLE drawings ADD COLUMN viewer_preferences_json TEXT'))
+        for name in ('layer_mapping_json','cleanup_report_json'):
+            if name not in columns:
+                connection.execute(text(f'ALTER TABLE drawings ADD COLUMN {name} TEXT'))
+        if 'validation_stale' not in columns:
+            connection.execute(text('ALTER TABLE drawings ADD COLUMN validation_stale BOOLEAN NOT NULL DEFAULT 1'))
         if 'boq_config_json' not in columns:
             connection.execute(text('ALTER TABLE drawings ADD COLUMN boq_config_json TEXT'))
         if 'current_boq_version_id' not in columns:
@@ -45,8 +50,8 @@ def upgrade_sqlite_boq_stale(engine):
 
         # Use model definitions for new tables, including nullability, FKs and indexes.
         # checkfirst keeps both direct upgrades and create_all-before-upgrade safe.
-        from app.models.models import BOQTemplate, BOQRule, BOQVersion
-        for model in (BOQTemplate, BOQRule, BOQVersion):
+        from app.models.models import BOQTemplate, BOQRule, BOQVersion, ValidationFlag
+        for model in (BOQTemplate, BOQRule, BOQVersion, ValidationFlag):
             model.__table__.create(connection, checkfirst=True)
             for index in model.__table__.indexes:
                 index.create(connection, checkfirst=True)

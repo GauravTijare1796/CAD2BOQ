@@ -111,91 +111,20 @@ def get_drawing(id: int, db: Session = Depends(get_db), user: User = Depends(get
 
 @router.post("/{id}/process", response_model=DrawingOut)
 def process_drawing(id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.drawing_processing import process_drawing_data
     drawing = owned_drawing(db, id, user)
-    if not drawing:
-        raise HTTPException(status_code=404, detail="Drawing not found")
-        
-    drawing.status = DrawingStatus.PROCESSING.value
-    drawing.boq_stale = True
-    drawing.viewer_preferences_json = json.dumps({**drawing.viewer_preferences, 'zoom': 1, 'panX': 0, 'panY': 0})
-    db.commit()
-    
     try:
-        # 1. Parse DXF
-        parser = DXFParser()
-        parse_result = parser.parse(drawing.filepath)
-        if parse_result.errors:
-            drawing.status = DrawingStatus.ERROR.value
-            drawing.error_message = "; ".join(parse_result.errors)
-            db.commit()
-            return drawing
-            
-        drawing.unit = drawing.unit_override or parse_result.unit
-        drawing.unit_confident = bool(drawing.unit_override) or parse_result.unit_confident
-        
-        # 2. Detect elements
-        detector = ElementDetector()
-        detected_elements = detector.detect_all(parse_result.entities, unit=drawing.unit)
-        
-        # Old BOQ references are invalid after redetection.
-        for previous in list(drawing.boq_items):
-            db.delete(previous)
-        # Clear old elements
-        for previous in list(drawing.elements):
-            db.delete(previous)
-        db.flush()
-        
-        # 3. Save elements and quantities
-        calculator = QuantityCalculator()
-        
-        saved_elements = []
-        for det_elem in detected_elements:
-            elem = Element(
-                element_id=det_elem.element_id,
-                drawing_id=drawing.id,
-                type=det_elem.type,
-                source_entity_id=det_elem.source_entity_id,
-                source_entity_type=det_elem.source_entity_type,
-                layer=det_elem.layer,
-                detection_method=det_elem.detection_method,
-                confidence=det_elem.confidence,
-                geometry_json=json.dumps(det_elem.geometry),
-                measurements_json=json.dumps(det_elem.measurements),
-                properties_json=json.dumps(det_elem.properties),
-            )
-            db.add(elem)
-            db.flush() # to get ID
-            
-            calc_result = calculator.calculate(elem.type, det_elem.measurements)
-            if calc_result:
-                qcalc = QuantityCalculation(
-                    element_id=elem.id,
-                    formula=calc_result.formula,
-                    formula_expression=calc_result.formula_expression,
-                    inputs_json=json.dumps(calc_result.inputs),
-                    quantity=calc_result.quantity,
-                    unit=calc_result.unit
-                )
-                db.add(qcalc)
-            saved_elements.append(elem)
-            
-        drawing.total_elements = len(saved_elements)
-        drawing.verified_elements = 0
+        process_drawing_data(db, drawing)
         db.commit()
-        
-        # BOQ generation is an explicit command after human review.
-        
-        drawing.status = DrawingStatus.PROCESSED.value
-        db.commit()
-        db.refresh(drawing)
-        return drawing
-        
-    except Exception as e:
+    except Exception as error:
+        db.rollback()
         drawing.status = DrawingStatus.ERROR.value
-        drawing.error_message = str(e)
+        drawing.boq_stale = True
+        drawing.validation_stale = True
+        drawing.error_message = str(error)
         db.commit()
-        db.refresh(drawing)
-        return drawing
+    db.refresh(drawing)
+    return drawing
 
 @router.patch("/{id}", response_model=DrawingOut)
 def rename_drawing(id: int, data: DrawingUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):

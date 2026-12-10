@@ -42,6 +42,9 @@ class Drawing(Base):
     unit_confident = Column(Boolean, default=False)
     unit_override = Column(String(20), nullable=True)
     viewer_preferences_json = Column(Text, nullable=True)
+    layer_mapping_json = Column(Text, nullable=True)
+    cleanup_report_json = Column(Text, nullable=True)
+    validation_stale = Column(Boolean, nullable=False, default=True, server_default='1')
     boq_config_json = Column(Text, nullable=True)
     current_boq_version_id = Column(Integer, nullable=True)
     total_elements = Column(Integer, default=0)
@@ -53,6 +56,7 @@ class Drawing(Base):
     elements = relationship("Element", back_populates="drawing", cascade="all, delete-orphan")
     boq_items = relationship("BOQItem", back_populates="drawing", cascade="all, delete-orphan")
     boq_versions = relationship("BOQVersion", cascade="all, delete-orphan")
+    validation_flags = relationship("ValidationFlag", cascade="all, delete-orphan")
 
     @property
     def viewer_preferences(self):
@@ -138,6 +142,18 @@ class AuditLog(Base):
     details_json = Column(Text, nullable=True)
     user = Column(String(100), default="demo_user")
     timestamp = Column(DateTime, default=utcnow)
+
+
+class ValidationFlag(Base):
+    __tablename__ = 'validation_flags'
+    id = Column(Integer, primary_key=True)
+    drawing_id = Column(Integer, ForeignKey('drawings.id',ondelete='CASCADE'), nullable=False, index=True)
+    element_id = Column(String(50), nullable=True)
+    code = Column(String(64), nullable=False)
+    severity = Column(String(16), nullable=False)
+    message = Column(Text, nullable=False)
+    details_json = Column(Text, nullable=False, default='{}')
+    created_at = Column(DateTime, default=utcnow)
 
 
 class BOQTemplate(Base):

@@ -10,8 +10,8 @@ Environment: Python 3.12, pytest. Run `cd backend && python -m pytest`.
 | 4 | Units, detection, viewer: D07 D08 D10 D11 + F1-F5 | MERGED (tag step4-units-detection; report limits retained) | 71 passed, 3 xfailed (user terminal) |
 | 5 | Auth, CORS, demo reset: D13 D14 D15 | MERGED (user: tag step5-auth-safety) | 103 passed, zero xfails (user terminal; viewer follow-up included) |
 | 6 | Benchmark + evaluation script | READY FOR REVIEW; synthetic gate met, real-data gate unmet | 113 passed, 1 warning in 29.21s (user terminal) |
-| 7 | Rules engine, rate table, cost, BOQ versions | READY FOR MERGE; user browser confirmation received | 216 passed, 1 warning in 35.64s (user terminal); 5 Node checks/build green |
-| 8 | Validation report, layer-mapping UI, geometry cleanup | TODO | |
+| 7 | Rules engine, rate table, cost, BOQ versions | MERGED (read-only observation: user merge 1a53c77) | 216 passed, 1 warning in 35.64s (user terminal); 5 Node checks/build green |
+| 8 | Validation report, layer-mapping UI, geometry cleanup | READY FOR MERGE; user browser confirmation received | 237 passed, 1 warning in 33.67s (user); 6 Node checks/build green |
 | 9 | PDF export, PostgreSQL, Docker | TODO | |
 | 10 | Optional: DWG (ODA), LightGBM layer classifier, image spike | TODO | |
 
@@ -392,3 +392,69 @@ READY FOR REVIEW: Step 5.
   remains unverified, as documented. No Git writes or merge/tag claims by agent.
 - Updated confirmation docs: PROJECT_STATUS.md, docs/reports/step7.md, docs/PLAN.md.
   Step 8 has not started; next branch feat/validation after user Git operations.
+
+## Step 8 implementation checkpoint — 2026-12-11
+
+- User requested all of Step 8 in one pass. Branch feat/validation confirmed
+  read-only before/after environment reconnection. Step 7 merge 1a53c77 observed.
+  No Git writes by agent. No Step 9 work started.
+- Implemented deterministic same-layer duplicate/overlap union, physical 10 mm
+  endpoint snapping with closed-polyline closure protection, explicit double-line
+  wall policy/thickness extraction and conservative ambiguity handling. Original
+  handles/geometries/operations remain auditable. Room TEXT/MTEXT association is
+  metadata-only. Quantity calculator/formulas remain unchanged.
+- Persisted per-drawing layer mappings and advisory flags with owner-scoped
+  endpoints and idempotent SQLite upgrade. Mapping/reprocessing resets reviews,
+  element measurement edits/opening associations/current projection and makes BOQ
+  stale; historical snapshots stay immutable. Advisory recheck changes no
+  measurements/calculations/reviews/BOQ numbers. Edits/reviews mark flags stale.
+- Drawing Detail and Verification expose saved mapping/policy controls, recheck,
+  badges, room labels and reset/stale notices. No fake endpoints/API mocks.
+- Tests first: 13 failed, 1 passed in 0.56s before new implementation. Later broad
+  run: 1 failed, 142 passed in 10.39s; the historical Step 6 duplicate-failure
+  expectation was updated to require the now-correct zero FP/FN/quantity tolerance.
+  Final added closed-polyline test failed before fixing inconsistent closure snaps.
+- Final backend command:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_step8_geometry.py tests/test_step8_validation.py tests/test_benchmark.py tests/test_step7_completion.py tests/test_step7_schema_upgrade.py tests/test_rules_cost.py tests/test_formula_safety.py tests/test_costing_router.py tests/test_auth_unit.py tests/test_units_detection_unit.py tests/test_viewer_preferences.py -q --tb=short`
+  => `144 passed, 1 warning in 11.76s`. Existing Starlette warning retained.
+- HTTP collection only: `.\.venv312\Scripts\python.exe -m pytest tests/test_step8_http.py --collect-only -q`
+  => `6 tests collected in 0.04s`. Full collection only:
+  `.\.venv312\Scripts\python.exe -m pytest --collect-only -q | Select-Object -Last 3`
+  => `237 tests collected in 0.09s`. Neither is HTTP/full execution evidence.
+- Six frontend Node checks PASS; final `npm run build` exit 0, zero TypeScript
+  errors, 1643 modules, built in 4.00s. Exact commands/output: docs/reports/step8.md.
+- Benchmark initially exposed 80 CRLF-converted DXF/annotation files. Restored
+  only bytes matching existing manifest SHA-256 after CRLF-to-LF conversion;
+  no expected values/checksums changed. Added generated-artifact Git attributes.
+  Preserved initial failure run and actual repaired pre-cleanup baseline.
+- `.\.venv312\Scripts\python.exe benchmark/evaluate.py` exit 0: synthetic 40,
+  real 0, clean gate True, zero execution errors, 10 raw mismatches (previous 15).
+  `.\.venv312\Scripts\python.exe benchmark/compare_step8.py` exit 0:
+  raw regressions [], configured mismatches/errors 0/0. Configured experiment is
+  explicitly separate from raw accuracy. Real-world performance not evaluated.
+- User supplied backend execution evidence under Python 3.12.10:
+  `.\.venv312\Scripts\python.exe -m pytest tests/test_step8_http.py -q`
+  => `6 passed, 1 warning in 1.61s`; `.\.venv312\Scripts\python.exe -m pytest`
+  => `237 passed, 1 warning in 33.67s` (237 collected). Zero failures/xfails;
+  existing Starlette warning retained. User-run results, not sandbox execution.
+- Automated checks green. Live browser mapping save/reload/flags/review reset
+  checklist subsequently confirmed by user ("done"). This is user-reported
+  confirmation, not agent-observed browser execution. No merge/tag claimed.
+  Geometry limitations remain documented.
+- Changed source/test/UI/benchmark/doc files, exact commands and acceptance matrix:
+  docs/reports/step8.md. Usage/policy/browser checklist: docs/STEP8_VALIDATION.md.
+  SQLite/plan documentation updated. No dependencies, production DB operations,
+  application server starts or external downloads. Exclude preexisting bytecode.
+- Suggested commit after final green checks:
+  `Step 8: add audited geometry cleanup, layer mappings and advisory validation`.
+
+### Step 8 final confirmation
+
+- User confirmed mapping save/reload, reprocessing review reset/BOQ stale state
+  and advisory recheck leaving quantities/reviews unchanged. Automated results
+  retained: 237 passed, one existing warning; six Node checks/build green.
+- Read-only Git: feat/validation at source commit a7e2b78. Ready for user merge/tag.
+  Updated final evidence in PROJECT_STATUS.md, docs/PLAN.md, docs/reports/step8.md;
+  docs/SQLITE_UPGRADE.md already contains the latest user suite evidence.
+- No Git writes by agent. No Step 9 work started. Raw benchmark limitations and
+  Real N=0 remain recorded; no universal accuracy or compliance claims.

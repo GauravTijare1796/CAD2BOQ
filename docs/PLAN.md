@@ -159,6 +159,13 @@ gates pass. Stop with READY FOR REVIEW: Step N and await continue.
 ## Step 8 â€” Geometry cleanup, advisory validation and layer mapping
 
 - Branch: feat/validation. Tag: step8-validation.
+- Implementation checkpoint (2026-12-11): cleanup/mappings/advisory pipeline and
+  UI implemented. Focused tests, frontend build and before/after benchmark are
+  measured in docs/reports/step8.md. User HTTP/full-suite results: 6 passed in
+  1.61s / 237 passed in 33.67s, each with one existing warning. Browser acceptance
+  is confirmed by user for mapping reload, review reset/staleness and advisory
+  purity. Source commit a7e2b78 observed read-only; ready for user merge/tag.
+  No Step 9 implementation started.
 - Goal: deterministic cleanup, persisted mappings and advisory flags.
 - Expected files: cad_engine cleanup/detection/label services, validation service,
   mapping/flag models and endpoints, viewer/detail/verification UI, geometry and

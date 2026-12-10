@@ -49,7 +49,7 @@ const ElementTable: React.FC<ElementTableProps> = ({ elements, onRowClick, selec
                 selectedId === el.element_id ? 'bg-blue-50/50' : ''
               }`}
             >
-              <td className="px-4 py-3 font-medium text-slate-900">{el.element_id}</td>
+              <td className="px-4 py-3 font-medium text-slate-900">{el.element_id}{el.properties.room_label && <span className="block text-xs">{el.properties.room_label}</span>}</td>
               <td className="px-4 py-3">
                 <span className={`px-2.5 py-1 text-xs font-medium rounded-full border ${getTypeColor(el.type)}`}>
                   {el.type}

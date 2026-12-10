@@ -1,5 +1,7 @@
 import Measurement from '../components/Measurement';
 import UnitSelector from '../components/UnitSelector';
+import ValidationPanel, { FlagBadges } from '../components/ValidationPanel';
+import type { ValidationFlagItem } from '../types';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiClient } from '../api';
@@ -19,6 +21,7 @@ const Verification: React.FC = () => {
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
+  const [validationFlags,setValidationFlags] = useState<ValidationFlagItem[]>([]);
 
   useEffect(() => {
     if (!id) return;
@@ -97,6 +100,10 @@ const Verification: React.FC = () => {
         setDrawing(doc.data); setElements(els.data.elements); setEditing(null);
       }} />}
       {notice && <p role="status" className="mb-4 p-3 bg-amber-50 text-amber-900">{notice}</p>}
+      {drawing && <ValidationPanel drawingId={Number(id)} revision={drawing.updated_at+JSON.stringify(elements.map(e=>[e.id,e.type,e.verification_status,e.measurements]))} onFlagsLoaded={setValidationFlags} onReprocessed={async()=>{
+        const [doc,els]=await Promise.all([apiClient.getDrawing(Number(id)),apiClient.getElements(Number(id))]);
+        setDrawing(doc.data);setElements(els.data.elements);setEditing(null);setNotice('Detection rerun; review all elements and reassign openings.');
+      }} />}
       <button onClick={() => navigate(`/drawing/${id}`)} className="flex items-center gap-2 text-slate-500 hover:text-slate-800 mb-6 transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back to Drawing
       </button>
@@ -172,6 +179,8 @@ const Verification: React.FC = () => {
             </div>
 
             <div className="p-5 flex-1">
+              <FlagBadges flags={validationFlags} elementId={el.element_id}/>
+              {el.properties.room_label && <p className="font-semibold">Room: {el.properties.room_label}</p>}
               <div className="mb-4">
                 <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Rule match score</div>
                 <ConfidenceBadge confidence={el.confidence} />

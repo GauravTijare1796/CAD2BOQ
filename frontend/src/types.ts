@@ -155,3 +155,16 @@ export interface CostSnapshot {
 export interface VersionDiff {
   key: string; status: string; changes: Record<string, {before: unknown; after: unknown}>;
 }
+
+export type LayerKind = 'wall' | 'door' | 'window' | 'room' | 'dimension' | 'text' | 'ignore';
+export interface LayerRule { type: LayerKind; wall_mode?: 'centerline' | 'double_line' }
+export interface LayerMappingData {
+  layers: Record<string, LayerRule>;
+  inventory: { name: string; entity_count: number; detected_type: string }[];
+  cleanup: { wall_entities_before?: number; wall_entities_after?: number; snaps?: unknown[] };
+}
+export interface ValidationFlagItem {
+  id: number; code: string; severity: string; message: string;
+  element_id: string | null; details: Record<string, unknown>;
+}
+export interface ValidationData { advisory_only: boolean; stale: boolean; flags: ValidationFlagItem[] }
