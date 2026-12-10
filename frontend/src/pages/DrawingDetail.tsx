@@ -1,4 +1,5 @@
 import UnitSelector from '../components/UnitSelector';
+import ValidationPanel from '../components/ValidationPanel';
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiClient } from '../api';
@@ -90,7 +91,7 @@ const DrawingDetail: React.FC = () => {
   const progressPercent = elements.length ? Math.round((verifiedCount / elements.length) * 100) : 0;
 
   return (
-    <div className="p-6 h-full flex flex-col">
+    <div className="p-6 min-h-full flex flex-col">
       <header className="mb-6 flex justify-between items-center bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
         <div className="flex items-center gap-4">
           <div className="p-3 bg-blue-100 text-blue-600 rounded-lg">
@@ -126,6 +127,7 @@ const DrawingDetail: React.FC = () => {
       </header>
 
       <UnitSelector drawing={drawing} onSaved={fetchData} />
+      <ValidationPanel drawingId={Number(id)} revision={drawing.updated_at} onReprocessed={async()=>{setSelectedElement(null);await fetchData();}} />
       {drawing.status === 'error' && (
         <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3 text-red-700">
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />

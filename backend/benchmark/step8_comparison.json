@@ -1,0 +1,292 @@
+{
+  "before_mismatches": 15,
+  "configured_errors": 0,
+  "configured_mismatches": 0,
+  "raw_after_mismatches": 10,
+  "raw_clean_gate": true,
+  "raw_execution_failures": 0,
+  "raw_regressions": [],
+  "real_count": 0,
+  "rows": [
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-01-clean_mm",
+      "raw_after": "ok",
+      "scenario": "clean_mm"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-01-clean_cm",
+      "raw_after": "ok",
+      "scenario": "clean_cm"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-01-clean_m",
+      "raw_after": "ok",
+      "scenario": "clean_m"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-01-clean_ft_rotated",
+      "raw_after": "ok",
+      "scenario": "clean_ft_rotated"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-01-unitless_rotated",
+      "raw_after": "ok",
+      "scenario": "unitless_rotated"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-01-unmapped_layers",
+      "raw_after": "mismatch",
+      "scenario": "unmapped_layers"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-01-duplicate_walls",
+      "raw_after": "ok",
+      "scenario": "duplicate_walls"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-01-double_line_walls",
+      "raw_after": "mismatch",
+      "scenario": "double_line_walls"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-02-clean_mm",
+      "raw_after": "ok",
+      "scenario": "clean_mm"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-02-clean_cm",
+      "raw_after": "ok",
+      "scenario": "clean_cm"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-02-clean_m",
+      "raw_after": "ok",
+      "scenario": "clean_m"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-02-clean_ft_rotated",
+      "raw_after": "ok",
+      "scenario": "clean_ft_rotated"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-02-unitless_rotated",
+      "raw_after": "ok",
+      "scenario": "unitless_rotated"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-02-unmapped_layers",
+      "raw_after": "mismatch",
+      "scenario": "unmapped_layers"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-02-duplicate_walls",
+      "raw_after": "ok",
+      "scenario": "duplicate_walls"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-02-double_line_walls",
+      "raw_after": "mismatch",
+      "scenario": "double_line_walls"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-03-clean_mm",
+      "raw_after": "ok",
+      "scenario": "clean_mm"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-03-clean_cm",
+      "raw_after": "ok",
+      "scenario": "clean_cm"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-03-clean_m",
+      "raw_after": "ok",
+      "scenario": "clean_m"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-03-clean_ft_rotated",
+      "raw_after": "ok",
+      "scenario": "clean_ft_rotated"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-03-unitless_rotated",
+      "raw_after": "ok",
+      "scenario": "unitless_rotated"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-03-unmapped_layers",
+      "raw_after": "mismatch",
+      "scenario": "unmapped_layers"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-03-duplicate_walls",
+      "raw_after": "ok",
+      "scenario": "duplicate_walls"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-03-double_line_walls",
+      "raw_after": "mismatch",
+      "scenario": "double_line_walls"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-04-clean_mm",
+      "raw_after": "ok",
+      "scenario": "clean_mm"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-04-clean_cm",
+      "raw_after": "ok",
+      "scenario": "clean_cm"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-04-clean_m",
+      "raw_after": "ok",
+      "scenario": "clean_m"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-04-clean_ft_rotated",
+      "raw_after": "ok",
+      "scenario": "clean_ft_rotated"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-04-unitless_rotated",
+      "raw_after": "ok",
+      "scenario": "unitless_rotated"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-04-unmapped_layers",
+      "raw_after": "mismatch",
+      "scenario": "unmapped_layers"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-04-duplicate_walls",
+      "raw_after": "ok",
+      "scenario": "duplicate_walls"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-04-double_line_walls",
+      "raw_after": "mismatch",
+      "scenario": "double_line_walls"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-05-clean_mm",
+      "raw_after": "ok",
+      "scenario": "clean_mm"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-05-clean_cm",
+      "raw_after": "ok",
+      "scenario": "clean_cm"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-05-clean_m",
+      "raw_after": "ok",
+      "scenario": "clean_m"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-05-clean_ft_rotated",
+      "raw_after": "ok",
+      "scenario": "clean_ft_rotated"
+    },
+    {
+      "before": "ok",
+      "configured": "ok",
+      "drawing_id": "syn-plan-05-unitless_rotated",
+      "raw_after": "ok",
+      "scenario": "unitless_rotated"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-05-unmapped_layers",
+      "raw_after": "mismatch",
+      "scenario": "unmapped_layers"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-05-duplicate_walls",
+      "raw_after": "ok",
+      "scenario": "duplicate_walls"
+    },
+    {
+      "before": "mismatch",
+      "configured": "ok",
+      "drawing_id": "syn-plan-05-double_line_walls",
+      "raw_after": "mismatch",
+      "scenario": "double_line_walls"
+    }
+  ]
+}

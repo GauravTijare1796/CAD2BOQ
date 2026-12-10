@@ -1,5 +1,6 @@
 import type { ViewerPreferences } from './types';
 import type { CostTemplate, CostConfig, CostSnapshot, VersionHeader, VersionDiff } from './types';
+import type { LayerMappingData, LayerRule, ValidationData } from './types';
 import type { Account } from './AuthContext';
 import axios from 'axios';
 import type { Drawing, ElementListResponse, BOQResponse, TraceabilityResponse, Element } from './types';
@@ -77,6 +78,10 @@ export const apiClient = {
   saveCostVersionView: (id: number, selected_version_id: number | null, compare_version_id: number | null) =>
     api.patch(`/drawings/${id}/boq-version-view`, { selected_version_id, compare_version_id }),
   exportCostVersion: (id: number, version: number) => api.get(`/drawings/${id}/boq-versions/${version}/excel`, { responseType: 'blob' }),
+  getLayerMapping: (id: number) => api.get<LayerMappingData>(`/drawings/${id}/layer-mapping`),
+  saveLayerMapping: (id: number, layers: Record<string, LayerRule>) => api.put<{warning: string}>(`/drawings/${id}/layer-mapping`, { layers }),
+  getValidation: (id: number) => api.get<ValidationData>(`/drawings/${id}/validation`),
+  recheckValidation: (id: number) => api.post<ValidationData>(`/drawings/${id}/validation/recheck`),
   
   // Demo
   resetDemo: () => api.post('/demo/reset'),

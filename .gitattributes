@@ -1,0 +1,3 @@
+# Benchmark checksums cover exact generated DXF and annotation bytes.
+# Do not apply platform line-ending conversion to these reproducible artifacts.
+backend/benchmark/generated/** -text

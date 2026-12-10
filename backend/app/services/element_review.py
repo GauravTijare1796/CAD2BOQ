@@ -22,6 +22,7 @@ def snapshot(element):
 
 def finish_review(db, element, action, actor, before, extra=None):
     element.drawing.boq_stale = True
+    element.drawing.validation_stale = True
     db.flush()
     element.drawing.verified_elements = db.query(Element).filter(
         Element.drawing_id == element.drawing_id,

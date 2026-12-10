@@ -36,7 +36,7 @@ class ElementDetector:
         self.room_count = 0
         self.dim_count = 0
     
-    def detect_all(self, entities: List[Dict[str, Any]], unit: str = "mm") -> List[DetectedElement]:
+    def detect_all(self, entities: List[Dict[str, Any]], unit: str = "mm", layer_mapping=None) -> List[DetectedElement]:
         """Run all detection rules on parsed entities."""
         self.wall_count = 0
         self.door_count = 0
@@ -49,14 +49,27 @@ class ElementDetector:
         
         scale = self._get_scale_factor(unit)
         
-        for entity in self._group_openings(entities):
+        from app.services.cad_engine.cleanup import cleanup_entities, attach_room_labels
+        prepared=[]
+        mapping=layer_mapping or {}
+        for entity in entities:
+            override=mapping.get(entity.get('layer',''),{})
+            automatic=self.classify_entity(entity)
+            kind=override.get('type') or automatic
+            prepared.append({**entity, '_mapped_type':kind,'_auto_type':automatic})
+        prepared,self.cleanup_report=cleanup_entities(prepared,unit,mapping)
+        by_handle={e.get('handle'):e for e in prepared}
+        for entity in self._group_openings(prepared):
             layer = entity.get('layer', '').upper()
             etype = entity.get('type', '')
             geo = entity.get('geometry', {})
             handle = entity.get('handle', '')
             
+            kind=entity.get('_mapped_type')
+            if kind=='ignore':
+                continue
             # Wall detection
-            if self._matches_patterns(layer, self.WALL_PATTERNS):
+            if kind=='wall':
                 if etype in ('LINE', 'LWPOLYLINE', 'POLYLINE'):
                     wall_elem = self._detect_wall(entity, scale)
                     if wall_elem:
@@ -64,32 +77,32 @@ class ElementDetector:
                         wall_lines.append(entity)
             
             # Door detection  
-            elif self._matches_patterns(layer, self.DOOR_PATTERNS):
+            elif kind=='door':
                 door_elem = self._detect_door(entity, scale)
                 if door_elem:
                     elements.append(door_elem)
             
             # Window detection
-            elif self._matches_patterns(layer, self.WINDOW_PATTERNS):
+            elif kind=='window':
                 win_elem = self._detect_window(entity, scale)
                 if win_elem:
                     elements.append(win_elem)
             
             # Room detection
-            elif self._matches_patterns(layer, self.ROOM_PATTERNS):
+            elif kind=='room':
                 if geo.get('is_closed') or etype == 'HATCH':
                     room_elem = self._detect_room_from_entity(entity, scale)
                     if room_elem:
                         elements.append(room_elem)
             
             # Dimension detection
-            elif self._matches_patterns(layer, self.DIM_PATTERNS) or etype == 'DIMENSION':
+            elif kind=='dimension':
                 dim_elem = self._detect_dimension(entity, scale)
                 if dim_elem:
                     elements.append(dim_elem)
             
             # Text detection
-            elif etype in ('TEXT', 'MTEXT') or self._matches_patterns(layer, self.TEXT_PATTERNS):
+            elif kind=='text':
                 dim_elem = self._detect_dimension(entity, scale)
                 if dim_elem:
                     elements.append(dim_elem)
@@ -107,8 +120,30 @@ class ElementDetector:
                 element.properties['source_entity_ids'] = element.geometry.get('source_entity_ids', [element.source_entity_id])
                 if element.properties.get('width_extracted'):
                     element.properties['measurement_sources']['width'] = 'extracted'
+            source=by_handle.get(element.source_entity_id,{})
+            if element.type=='wall':
+                element.properties['source_entity_ids']=source.get('_source_entity_ids',[element.source_entity_id])
+                if source.get('_cleanup_operations'):
+                    element.properties['cleanup']={'operations':source['_cleanup_operations'],
+                        'source_geometries':source.get('_source_geometries',[])}
+                    element.properties['measurement_sources']['length']='geometry-derived (cleanup)'
+                if '_thickness_m' in source:
+                    element.measurements['thickness']=round(source['_thickness_m'],6)
+                    element.properties['measurement_sources']['thickness']='extracted'
+            if element.type=='room' and element.source_entity_id=='derived':
+                element.properties['source_entity_ids']=sorted({h for e in wall_lines for h in e.get('_source_entity_ids',[e.get('handle','')])})
+        attach_room_labels(elements,prepared)
         return elements
-    
+
+    def classify_entity(self,entity):
+        layer=entity.get('layer','')
+        for kind,patterns in [('wall',self.WALL_PATTERNS),('door',self.DOOR_PATTERNS),
+                              ('window',self.WINDOW_PATTERNS),('room',self.ROOM_PATTERNS)]:
+            if self._matches_patterns(layer,patterns): return kind
+        if self._matches_patterns(layer,self.DIM_PATTERNS) or entity.get('type')=='DIMENSION': return 'dimension'
+        if entity.get('type') in ('TEXT','MTEXT') or self._matches_patterns(layer,self.TEXT_PATTERNS): return 'text'
+        return 'unmapped'
+
     def _opening_width(self, entity, scale, kind):
         geo = entity.get('geometry', {})
         geometries = geo.get('children', []) if geo.get('type') in ('symbol', 'block_ref') else [geo]
@@ -142,7 +177,7 @@ class ElementDetector:
         while remaining:
             first = remaining.pop(0)
             layer = first.get('layer', '')
-            if not (self._matches_patterns(layer, self.DOOR_PATTERNS) or self._matches_patterns(layer, self.WINDOW_PATTERNS)):
+            if first.get('_mapped_type') not in ('door','window'):
                 output.append(first)
                 continue
             group = [first]

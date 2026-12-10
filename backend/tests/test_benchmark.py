@@ -88,8 +88,11 @@ def test_clean_gate_and_messy_failures_are_both_reported(tmp_path):
     assert all(all(error['within_tolerance'] for error in drawing['quantity_errors'].values()) for drawing in report['drawings'] if drawing['quality'] == 'clean')
     duplicates = [drawing for drawing in report['drawings'] if drawing['scenario'] == 'duplicate_walls']
     assert len(duplicates) == 5
-    assert all(drawing['metrics']['wall']['fp'] == 5 for drawing in duplicates)
-    assert all(drawing['quantity_errors']['wall_volume_m3']['absolute'] > 0 for drawing in duplicates)
+    # Step 8 removes exact same-layer duplicates. Five physical walls remain;
+    # expected quantities still come from the independent generator annotations.
+    assert all(drawing['metrics']['wall']['fp'] == 0 and drawing['metrics']['wall']['fn'] == 0 for drawing in duplicates)
+    assert all(drawing['quantity_errors']['wall_volume_m3']['within_tolerance'] for drawing in duplicates)
+    assert any(drawing['status']=='mismatch' for drawing in report['drawings'] if drawing['scenario']=='unmapped_layers')
     evaluator.write_reports(tmp_path, report)
     text = (tmp_path / 'report.md').read_text(encoding='utf-8')
     assert 'Real N=0' in text and 'not evaluated' in text
